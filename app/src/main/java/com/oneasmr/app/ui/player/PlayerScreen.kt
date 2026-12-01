@@ -18,6 +18,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -79,6 +81,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -142,6 +146,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -192,7 +197,9 @@ data class LyricsUiState(
     val loading: Boolean = false,
     val lyrics: LrcLyrics? = null,
     val activeIndex: Int = -1,
-)
+) {
+    val hasLyrics: Boolean get() = !lyrics?.lines.isNullOrEmpty()
+}
 
 /** Queue bottom-sheet state: a display mirror of the SESSION timeline. */
 data class QueuePanelUiState(
@@ -1078,7 +1085,11 @@ fun PlayerScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .safeDrawingPadding(),
+                .safeDrawingPadding()
+                .playerSwipeNavigation(
+                    onOpenLyrics = { if (state.ready && lyricsState.hasLyrics) showLyrics = true },
+                    onBack = onBack,
+                ),
         ) {
         Row(
             Modifier
@@ -1220,6 +1231,26 @@ fun PlayerScreen(
     }
 }
 
+private fun Modifier.playerSwipeNavigation(
+    onOpenLyrics: () -> Unit,
+    onBack: () -> Unit,
+): Modifier = pointerInput(onOpenLyrics, onBack) {
+    val minDistance = 64.dp.toPx()
+    lateinit var down: PointerInputChange
+    detectDragGestures(
+        orientationLock = Orientation.Vertical,
+        onDragStart = { firstDown, _, _ -> down = firstDown },
+        onDragEnd = { up ->
+            val delta = up.position - down.position
+            val distanceY = abs(delta.y)
+            if (up.id == down.id && distanceY >= minDistance && distanceY > abs(delta.x)) {
+                if (delta.y < 0f) onOpenLyrics() else onBack()
+            }
+        },
+        onDrag = { _, _ -> },
+    )
+}
+
 /**
  * Wave D backdrop: the current track's own cover, full-bleed and blurred.
  * Modifier.blur is RenderEffect-backed and only exists on API 31+, so below
@@ -1310,21 +1341,20 @@ private fun PlayerContent(
         // 中区：歌词模式整体换成 LyricsPanel（卡拉OK视图，封面/标题隐藏，
         // Apple Music 式全屏歌词）；否则使用自适应英雄区，按有无字幕自动
         // 分配封面尺寸与各层级间距。
-        val hasLyrics = lyricsState.lyrics?.lines?.isNotEmpty() == true
         Box(
             Modifier
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
             Crossfade(
-                targetState = showLyrics && hasLyrics,
+                targetState = showLyrics && lyricsState.hasLyrics,
                 label = "lyricsMode",
             ) { lyricsMode ->
-                if (lyricsMode) {
+                if (lyricsMode && lyricsState.lyrics != null) {
                     // LyricsPanel 的默认 280dp 高度会被这里的 fillMaxSize 约束
                     // 覆盖（后声明的 height 被外层固定约束钳制），无需改动面板。
                     LyricsPanel(
-                        lyrics = lyricsState.lyrics!!,
+                        lyrics = lyricsState.lyrics,
                         activeIndex = lyricsState.activeIndex,
                         onLineClick = onSeekToLyric,
                         modifier = Modifier.fillMaxSize(),
@@ -1491,7 +1521,7 @@ private fun PlayerContent(
                     Text(sleepTimer.display, style = MaterialTheme.typography.labelLarge)
                 }
             }
-            if (hasLyrics) {
+            if (lyricsState.hasLyrics) {
                 TonalPill(
                     onClick = onToggleLyrics,
                     active = showLyrics,
@@ -1593,7 +1623,7 @@ private fun PlayerHeroSection(
     coverModel: Any?,
     censored: Boolean,
 ) {
-    val hasLyrics = lyricsState.lyrics?.lines?.isNotEmpty() == true
+    val hasLyrics = lyricsState.hasLyrics
     val showLyricsStrip = !showLyrics && hasLyrics
     val showLyricsLoading = lyricsState.loading && !hasLyrics
     val hasSubtitleSlot = showLyricsStrip || showLyricsLoading
