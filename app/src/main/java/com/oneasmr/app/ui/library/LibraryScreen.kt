@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GridView
@@ -48,6 +49,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +68,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -120,6 +123,8 @@ import com.oneasmr.app.data.scanner.ScanProgressStore
 import com.oneasmr.app.data.scanner.removeWork
 import com.oneasmr.app.navigation.LocalBottomClusterHeight
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.transformations
 import com.oneasmr.app.ui.common.FrostedCensoredCover
 import com.oneasmr.app.ui.common.LocalContentSafety
 import com.oneasmr.app.ui.common.formatScanSummary
@@ -150,7 +155,7 @@ import kotlinx.coroutines.launch
 /**
  * Task 12 library home: empty-library onboarding (no roots + no works), the
  * scan trigger + live progress + completion summary, and the PAGED cover
- * grid / list (grid-list preference persisted, pull-to-refresh affordance).
+ * grid, list and gallery with a persisted layout and pull-to-refresh.
  * Task 8's minimal list is replaced by the paged UI; the missing-grey-out,
  * manual-remove and Task 11 scrape flows carry over.
  */
@@ -195,6 +200,7 @@ fun LibraryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .then(if (viewMode == LibraryViewMode.GALLERY) Modifier.background(archiveColors().paper) else Modifier)
             .safeDrawingPadding(),
     ) {
         Row(
@@ -304,6 +310,15 @@ fun LibraryScreen(
                 contentDescription = "列表视图",
                 onClick = { viewModel.setLibraryViewMode(LibraryViewMode.LIST) },
             )
+            FilterChip(
+                selected = viewMode == LibraryViewMode.GALLERY,
+                onClick = { viewModel.setLibraryViewMode(LibraryViewMode.GALLERY) },
+                shape = RoundedCornerShape(2.dp),
+                label = { Text("档案架") },
+                leadingIcon = {
+                    Icon(Icons.Filled.Album, contentDescription = null, modifier = Modifier.size(18.dp))
+                },
+            )
             if (state.workCount > 0) {
                 SortMenu(
                     order = sortOrder,
@@ -359,22 +374,25 @@ fun LibraryScreen(
                         lastScrapeVersion = scrapeState.completedVersion
                     }
                 }
-                LibraryContent(
-                    items = pagingItems,
-                    coverStore = coverStore,
-                    viewMode = viewMode,
-                    isRefreshing = state.progress.phase == ScanPhase.SCANNING,
-                    onOpenWork = onOpenWork,
-                    onRemove = { removeCandidate = it },
-                    onScrape = { work ->
-                        if (work.scrapeStatus == ScrapeStatus.OK) forceRescrapeCandidate = work
-                        else scrapeViewModel.scrapeSingle(work.id)
-                    },
-                    onRefresh = viewModel::onPullRefresh,
-                    scrapingWorkIds = scrapeState.scrapingWorkIds,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedContentScope = animatedContentScope,
-                )
+                val layoutStates = rememberSaveableStateHolder()
+                layoutStates.SaveableStateProvider(viewMode.name) {
+                    LibraryContent(
+                        items = pagingItems,
+                        coverStore = coverStore,
+                        viewMode = viewMode,
+                        isRefreshing = state.progress.phase == ScanPhase.SCANNING,
+                        onOpenWork = onOpenWork,
+                        onRemove = { removeCandidate = it },
+                        onScrape = { work ->
+                            if (work.scrapeStatus == ScrapeStatus.OK) forceRescrapeCandidate = work
+                            else scrapeViewModel.scrapeSingle(work.id)
+                        },
+                        onRefresh = viewModel::onPullRefresh,
+                        scrapingWorkIds = scrapeState.scrapingWorkIds,
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedContentScope = animatedContentScope,
+                    )
+                }
             }
         }
 
@@ -591,7 +609,7 @@ private fun ScanPrompt(onScan: () -> Unit) {
 }
 
 /**
- * Task 12 paged library content: cover grid or list rows (persisted user
+ * Paged library content: cover grid, list rows or record sleeves (persisted user
  * preference) driven by [LazyPagingItems] — only the pages around the
  * viewport are ever loaded (plan Must NOT: 一次性加载全库). Wrapped in the
  * pull-to-refresh affordance: pulling starts an incremental rescan (see
@@ -617,8 +635,18 @@ private fun LibraryContent(
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
     ) {
-        if (viewMode == LibraryViewMode.GRID) {
-            LazyVerticalGrid(
+        when (viewMode) {
+            LibraryViewMode.GALLERY -> LibraryGallery(
+                items = items,
+                coverStore = coverStore,
+                onOpenWork = onOpenWork,
+                onRemove = onRemove,
+                onScrape = onScrape,
+                scrapingWorkIds = scrapingWorkIds,
+                sharedTransitionScope = sharedTransitionScope,
+                animatedContentScope = animatedContentScope,
+            )
+            LibraryViewMode.GRID -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 136.dp),
                 modifier = Modifier.fillMaxSize(),
                 // 底部导航改为覆盖层后不再占 layout 空间，用实测簇高度补底部
@@ -651,8 +679,7 @@ private fun LibraryContent(
                     }
                 }
             }
-        } else {
-            LazyColumn(
+            LibraryViewMode.LIST -> LazyColumn(
                 Modifier.fillMaxSize(),
                 // 同上网格分支：为覆盖层底部簇预留底部留白。
                 contentPadding = PaddingValues(bottom = LocalBottomClusterHeight.current),
@@ -727,14 +754,10 @@ private fun WorkGridCard(
                 .clip(MaterialTheme.shapes.medium),
         ) {
             LibraryCoverImage(
+                item = item,
                 coverStore = coverStore,
-                rjCode = item.rjCode,
                 type = CoverType.THUMB_240,
-                rootFolderUri = item.rootFolderUri,
-                relativeDir = item.relativeDir,
-                ageRating = item.ageRating,
                 modifier = Modifier.fillMaxSize(),
-                colorFilter = if (greyed) GrayscaleColorFilter else null,
             )
             // Bottom scrim gradient (see KDoc): legibility over any cover art.
             Box(
@@ -965,17 +988,13 @@ private fun WorkListRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LibraryCoverImage(
+            item = item,
             coverStore = coverStore,
-            rjCode = item.rjCode,
             type = CoverType.THUMB_240,
-            rootFolderUri = item.rootFolderUri,
-            relativeDir = item.relativeDir,
-            ageRating = item.ageRating,
             modifier = Modifier
                 .sharedWorkCover(sharedTransitionScope, animatedContentScope, item.id)
                 .size(56.dp)
                 .clip(MaterialTheme.shapes.small),
-            colorFilter = if (greyed) GrayscaleColorFilter else null,
         )
         Column(
             Modifier
@@ -1024,29 +1043,26 @@ private fun WorkListRow(
             Spacer(Modifier.width(4.dp))
             TextButton(onClick = onRemove) { Text("移除") }
         } else {
-            IconButton(onClick = { onScrape(item) }, enabled = !busy) {
-                if (busy) {
-                    CircularProgressIndicator(
-                        Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+            LibraryScrapeButton(item.scrapeStatus, busy, onClick = { onScrape(item) })
+        }
+    }
+}
+
+@Composable
+internal fun LibraryScrapeButton(status: ScrapeStatus, busy: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = !busy) {
+        if (busy) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Icon(
+                if (status == ScrapeStatus.OK) Icons.Outlined.RefreshOutlined else Icons.Outlined.CloudDownload,
+                contentDescription = "刮削",
+                tint = if (status == ScrapeStatus.FAILED) {
+                    MaterialTheme.colorScheme.error
                 } else {
-                    Icon(
-                        if (item.scrapeStatus == ScrapeStatus.OK) {
-                            Icons.Outlined.RefreshOutlined
-                        } else {
-                            Icons.Outlined.CloudDownload
-                        },
-                        contentDescription = "刮削",
-                        tint = if (item.scrapeStatus == ScrapeStatus.FAILED) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                }
-            }
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
         }
     }
 }
@@ -1059,41 +1075,43 @@ private val GrayscaleColorFilter =
     ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
- * [com.oneasmr.app.ui.common.CoverImage] variant that accepts a [ColorFilter]
- * (missing works render grayscale). The model resolution mirrors CoverImage's
- * local-first contract (cached file → bundled-folder cover → placeholder) —
- * duplicated here rather than extending CoverImage because the redesign scope
- * is this file only. Safe mode renders the same frosted-glass cover as
- * [com.oneasmr.app.ui.common.CoverImage] via [ageRating]/[censored].
+ * All library layouts use the work's age rating for safe-mode masking and
+ * render missing covers in grayscale.
  */
 @Composable
-private fun LibraryCoverImage(
+internal fun LibraryCoverImage(
+    item: WorkListItem,
     coverStore: CoverStore,
-    rjCode: String,
     type: CoverType,
-    rootFolderUri: String?,
-    relativeDir: String?,
-    ageRating: AgeRating? = null,
-    censored: Boolean = false,
     modifier: Modifier = Modifier,
-    colorFilter: ColorFilter? = null,
+    archivePrint: ArchiveCoverPrint? = null,
 ) {
-    val censored = censored || LocalContentSafety.current.shouldCensor(ageRating)
+    val rjCode = item.rjCode
+    val rootFolderUri = item.rootFolderUri
+    val relativeDir = item.relativeDir
+    val colorFilter = if (item.missing) GrayscaleColorFilter else null
     var model by remember(rjCode, type, rootFolderUri, relativeDir) { mutableStateOf<Any?>(null) }
     LaunchedEffect(rjCode, type, rootFolderUri, relativeDir) {
         model = coverStore.coverModelFor(rjCode, type, rootFolderUri, relativeDir)
     }
-    if (censored) {
+    if (LocalContentSafety.current.shouldCensor(item.ageRating)) {
         FrostedCensoredCover(model = model, modifier = modifier, colorFilter = colorFilter)
         return
     }
+    val context = LocalContext.current
+    val source = remember(context, model, archivePrint) {
+        if (archivePrint == null) model
+        else ImageRequest.Builder(context).data(model).transformations(archivePrint).build()
+    }
+    val placeholder = archivePrint?.placeholder ?: ColorPainter(MaterialTheme.colorScheme.surfaceVariant)
     AsyncImage(
-        model = model,
+        model = source,
         contentDescription = null,
         modifier = modifier,
-        contentScale = ContentScale.Crop,
-        placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
-        error = ColorPainter(MaterialTheme.colorScheme.surfaceVariant),
+        contentScale = if (archivePrint == null) ContentScale.Crop else ContentScale.Fit,
+        placeholder = placeholder,
+        error = placeholder,
+        fallback = placeholder,
         colorFilter = colorFilter,
     )
 }
@@ -1169,7 +1187,7 @@ internal fun WorkOrder.label(): String = when (this) {
  */
 internal fun <T : Any> LazyPagingItems<T>.safeItemKey(key: (T) -> Any): (Int) -> Any = { index ->
     if (index in 0 until itemCount) {
-        val item = get(index)
+        val item = peek(index)
         if (item != null) key(item) else index
     } else {
         index
@@ -1435,7 +1453,7 @@ class LibraryViewModel @Inject constructor(
             }
             .cachedIn(viewModelScope)
 
-    /** Persisted grid/list preference (Task 12); survives process restarts. */
+    /** Persisted library layout; survives process restarts. */
     val libraryViewMode: StateFlow<LibraryViewMode> =
         settingsStore.libraryViewMode
             .stateIn(viewModelScope, SharingStarted.Eagerly, LibraryViewMode.GRID)

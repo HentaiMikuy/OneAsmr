@@ -52,10 +52,11 @@ enum class ScrapingLanguage(val code: String) {
     }
 }
 
-/** 库页面的网格/列表布局；作品库与单档库分别保存偏好。 */
+/** 作品库与单档库分别保存布局偏好，档案架仅在作品库提供。 */
 enum class LibraryViewMode {
     GRID,
     LIST,
+    GALLERY,
     ;
 
     companion object {
