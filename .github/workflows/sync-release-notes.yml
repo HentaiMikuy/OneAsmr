@@ -4,7 +4,8 @@ name: Sync release notes
 # without the leading "v"). The Release workflow prefers those files over its
 # auto-generated commit-subject notes; this workflow lets us refresh the body
 # of an ALREADY published release after editing/fixing that file, without
-# re-tagging or rebuilding.
+# re-tagging or rebuilding. The Cloudflare Pages update feed carries the
+# release notes too, so it is republished after every successful sync.
 on:
   push:
     branches: [main]
@@ -23,6 +24,8 @@ permissions:
 jobs:
   sync-notes:
     runs-on: ubuntu-latest
+    outputs:
+      synced: ${{ steps.sync.outputs.synced }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,6 +54,7 @@ jobs:
           echo "notes=.github/release-notes/${TAG#v}.md" >> "$GITHUB_OUTPUT"
 
       - name: Update GitHub Release body
+        id: sync
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -71,3 +75,10 @@ jobs:
             --title "OneAsmr $TAG" \
             --notes-file "$NOTES"
           echo "Release $TAG updated with $NOTES"
+          echo "synced=true" >> "$GITHUB_OUTPUT"
+
+  update-feed:
+    needs: sync-notes
+    if: needs.sync-notes.outputs.synced == 'true'
+    uses: ./.github/workflows/update-feed.yml
+    secrets: inherit

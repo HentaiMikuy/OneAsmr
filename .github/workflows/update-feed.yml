@@ -1,0 +1,115 @@
+name: Publish update feed
+
+# Mirrors the latest GitHub Release to Cloudflare Pages: latest.json in the
+# GitHub "latest release" shape, plus the APK. The in-app updater reads this
+# mirror first and falls back to the GitHub API (anonymous limit 60 req/h/IP)
+# only when it is unreachable. release.yml calls this after publishing and
+# sync-release-notes.yml after editing notes; run it by hand to republish,
+# e.g. after a failed deploy.
+#
+# Needs the CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
+# CLOUDFLARE_ACCOUNT_ID secrets; without them the job skips with a warning.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Tag expected to be the latest release; waits for it'
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: update-feed
+      cancel-in-progress: false
+    env:
+      # FEED_BASE_URL must match FEED_URL in ReleaseUpdateRepository.kt.
+      PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'oneasmr' }}
+      FEED_BASE_URL: ${{ vars.UPDATE_FEED_BASE_URL || 'https://oneasmr.pages.dev' }}
+    steps:
+      - name: Check Cloudflare credentials
+        id: credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::未配置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID，跳过更新源发布，App 将继续使用 GitHub API（见 README「Cloudflare 更新源」）"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.credentials.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: steps.credentials.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build feed from the latest release
+        if: steps.credentials.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_TAG: ${{ inputs.tag }}
+        run: bash .github/scripts/build-update-feed.sh "$RUNNER_TEMP/update-feed" "$EXPECTED_TAG"
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.credentials.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          # Create the project on first use; its name decides the pages.dev
+          # subdomain. Deploy to its production branch so the feed URL updates.
+          status="$(curl -sS -o "$RUNNER_TEMP/project.json" -w '%{http_code}' \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/${PAGES_PROJECT}")"
+          case "$status" in
+            200)
+              branch="$(jq -r '.result.production_branch' "$RUNNER_TEMP/project.json")"
+              ;;
+            404)
+              branch=main
+              npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch="$branch"
+              ;;
+            *)
+              echo "::error::查询 Pages 项目失败（HTTP ${status}），请检查 CLOUDFLARE_API_TOKEN 权限与 CLOUDFLARE_ACCOUNT_ID"
+              exit 1
+              ;;
+          esac
+          npx --yes wrangler@4 pages deploy "$RUNNER_TEMP/update-feed" \
+            --project-name="$PAGES_PROJECT" \
+            --branch="$branch" \
+            --commit-hash="$GITHUB_SHA" \
+            --commit-message="Update feed" \
+            --commit-dirty=true
+
+      # Catches a feed URL that drifted from the app, e.g. when the project
+      # name was taken and Pages assigned a suffixed subdomain.
+      - name: Verify the served feed
+        if: steps.credentials.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          want="$(jq -r '.tag_name' "$RUNNER_TEMP/update-feed/latest.json")"
+          got=""
+          for attempt in 1 2 3 4 5 6; do
+            got="$(curl -fsS "${FEED_BASE_URL}/latest.json" | jq -r '.tag_name' || true)"
+            if [ "$got" = "$want" ]; then
+              echo "Serving ${got} at ${FEED_BASE_URL}/latest.json"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::${FEED_BASE_URL}/latest.json 返回 '${got}'，应为 ${want}。若 Pages 分配了别的子域名，请同步修改仓库变量 UPDATE_FEED_BASE_URL 与 ReleaseUpdateRepository.kt 中的 FEED_URL"
+          exit 1

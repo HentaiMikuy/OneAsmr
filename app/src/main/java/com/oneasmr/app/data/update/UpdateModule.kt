@@ -7,8 +7,9 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * Hilt wiring for the update feature: binds the GitHub-backed repository
- * (reusing the app-wide [okhttp3.OkHttpClient] for release metadata only).
+ * Hilt wiring for the update feature: binds the release repository (Cloudflare
+ * Pages mirror first, GitHub API as fallback), reusing the app-wide
+ * [okhttp3.OkHttpClient] for release metadata only.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -16,7 +17,7 @@ abstract class UpdateModule {
 
     @Binds
     @Singleton
-    abstract fun bindUpdateRepository(impl: GithubUpdateRepository): UpdateRepository
+    abstract fun bindUpdateRepository(impl: ReleaseUpdateRepository): UpdateRepository
 
     @Binds
     @Singleton

@@ -1,9 +1,10 @@
 name: Release
 
 # Pushing a version tag (vX.Y.Z) builds the release APK and publishes it as
-# a GitHub Release. The in-app updater polls the latest release API, so the
-# tag name is the source of truth for the version number — keep it in sync
-# with versionName in app/build.gradle.kts.
+# a GitHub Release, then mirrors it to the Cloudflare Pages update feed
+# (update-feed.yml). The in-app updater compares the release tag with its
+# own version, so the tag name is the source of truth for the version
+# number — keep it in sync with versionName in app/build.gradle.kts.
 on:
   push:
     tags:
@@ -116,3 +117,10 @@ jobs:
           name: OneAsmr ${{ github.ref_name }}
           files: dist/*.apk
           body_path: /tmp/release_notes.md
+
+  update-feed:
+    needs: release-apk
+    uses: ./.github/workflows/update-feed.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

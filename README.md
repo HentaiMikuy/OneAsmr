@@ -52,7 +52,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 | 权限 | 用途 |
 | --- | --- |
-| `INTERNET` | DLsite / asmr.one 刮削、封面下载、GitHub Releases 更新检查与安装包下载 |
+| `INTERNET` | DLsite / asmr.one 刮削、封面下载、更新检查与安装包下载（Cloudflare Pages 镜像，回退 GitHub Releases） |
 | `ACCESS_NETWORK_STATE` | 合并自依赖库（应用代码本身不读取网络状态） |
 | `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | 后台播放的前台服务（targetSdk 34+ 要求） |
 | `POST_NOTIFICATIONS` | 播放通知（Android 13+ 运行时请求；媒体会话通知本身豁免该权限，拒绝后仍可播放） |
@@ -75,7 +75,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## 自动更新与发布
 
-应用内置自更新（设置页「关于」→「检查更新」），更新源为 GitHub Releases。整体流程：
+应用内置自更新（设置页「关于」→「检查更新」）。版本以 GitHub Releases 为准，App 优先读取它在 Cloudflare Pages 上的镜像（`https://oneasmr.pages.dev/latest.json`，APK 也托管在那里），镜像不可用时回退到 GitHub API。整体流程：
 
 1. 准备发布时才递增 `app/build.gradle.kts` 中的 `versionCode` / `versionName`（一个版本可以包含多笔改动；日常开发、本地自测的改动**不要**递增，避免一笔改动占掉一个版本号）。
 2. 提交并推送一个版本标签（标签名即版本号，需与 `versionName` 对应）：
@@ -87,9 +87,9 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 3. 可选但推荐：为新版本写一份精选说明 `.github/release-notes/<版本号>.md`（文件名**不带** `v` 前缀，如 `.github/release-notes/0.2.6.md`），随标签一起推送。
 
-4. GitHub Actions（`.github/workflows/release.yml`）自动执行：校验签名密钥 → `assembleRelease` → 重命名产物 → 生成更新说明 → 创建 Release 并附带 APK。更新说明的取值规则是「**精选说明优先**」：存在 `.github/release-notes/<版本号>.md` 就用它，否则按该标签以来的提交标题自动分组生成（`feat` → ✨新增、`fix` → 🐛修复、其余 → 🔧其他）。Release 说明会作为应用内「检查更新」展示的更新日志。
+4. GitHub Actions（`.github/workflows/release.yml`）自动执行：校验签名密钥 → `assembleRelease` → 重命名产物 → 生成更新说明 → 创建 Release 并附带 APK → 把该 Release 发布到 Cloudflare Pages 更新源（`.github/workflows/update-feed.yml`，见下文「Cloudflare 更新源」）。更新说明的取值规则是「**精选说明优先**」：存在 `.github/release-notes/<版本号>.md` 就用它，否则按该标签以来的提交标题自动分组生成（`feat` → ✨新增、`fix` → 🐛修复、其余 → 🔧其他）。Release 说明会作为应用内「检查更新」展示的更新日志。
 
-5. 已发布 Release 的说明写错时不必重新打标签：修改 `.github/release-notes/<版本号>.md` 后推送到 `main`，`.github/workflows/sync-release-notes.yml` 会把新内容同步到对应 Release（也可在 Actions 里手动触发并指定标签）。
+5. 已发布 Release 的说明写错时不必重新打标签：修改 `.github/release-notes/<版本号>.md` 后推送到 `main`，`.github/workflows/sync-release-notes.yml` 会把新内容同步到对应 Release（也可在 Actions 里手动触发并指定标签），随后重新发布更新源，让 App 看到的更新日志一并刷新。
 
 6. 旧版本 App 启动时静默检查一次；发现新版本 → 设置页「检查更新」行显示「发现新版本」。点击「去下载」→ 下载完成 →「安装」（首次安装需在系统设置中授权「安装未知应用」一次）。
 
@@ -117,13 +117,40 @@ base64 -i release.keystore   # macOS/Linux
 
 本地开发不设置这些环境变量时，`assembleRelease` 自动回退用 debug 密钥签名（可直接安装，仅用于自测；覆盖安装仅在同一机器生成的包之间成立）。
 
+### Cloudflare 更新源
+
+GitHub API 对未登录请求按 IP 限流（60 次/小时），共用代理或运营商出口 IP 的用户很容易触发。因此每次发版后，`.github/workflows/update-feed.yml` 会把最新 Release 镜像到 Cloudflare Pages（免费套餐，静态文件请求不计量）：
+
+- `latest.json`：与 GitHub「latest release」接口同结构（`tag_name`、`body`、`assets[].browser_download_url / size / digest`），App 两边用同一套解析。
+- `apk/OneAsmr-vX.Y.Z.apk`：安装包本体。Pages 单文件上限 25 MiB，超过时 `latest.json` 改为指向 GitHub 下载地址。
+
+一次性配置：
+
+1. 在 Cloudflare 控制台创建自定义令牌（推荐 Account settings → 帐户 API 令牌；My Profile → API 令牌也可以），只授予账户级权限 **Cloudflare Pages Edit**。新版界面按产品分组，在「搜索权限组」中输入 `Pages` 即可找到，勾选其中的 Edit。
+2. 在 GitHub 仓库 Settings → Secrets and variables → Actions 中添加两个 Secret：
+
+   | Secret | 内容 |
+   | --- | --- |
+   | `CLOUDFLARE_API_TOKEN` | 上一步创建的令牌 |
+   | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 账户 ID（控制台 Workers & Pages 页面右侧可见） |
+
+3. 在 Actions 中手动运行一次「Publish update feed」，把当前最新版本发布上去。首次运行会自动创建名为 `oneasmr` 的 Pages 项目，地址为 `https://oneasmr.pages.dev`。
+
+说明：
+
+- 未配置这两个 Secret 时该工作流只给出警告并跳过，发版不受影响，App 继续走 GitHub API。
+- 部署后工作流会请求线上的 `latest.json` 核对版本号。若 Pages 分配的子域名不是 `oneasmr.pages.dev`（项目名被占用），或改用自定义域名，需要同时修改仓库变量 `UPDATE_FEED_BASE_URL`（项目名对应变量 `CLOUDFLARE_PAGES_PROJECT`）和 `ReleaseUpdateRepository.kt` 中的 `FEED_URL`。
+- 镜像部署失败时，App 仍会认为镜像里的旧版本是最新版，直到镜像更新。此时在 Actions 中重新运行「Publish update feed」即可，不必重新发版。
+- 更新地址写在 App 里，只对包含此改动的版本生效；旧版本仍只请求 GitHub，因此 GitHub Release 需要继续发布。
+- `*.pages.dev` 在中国大陆访问不稳定；如有需要，可在 Pages 项目中绑定自定义域名，并按上一条同步修改地址。
+
 ### 检查更新实现要点
 
-- 检查：`https://api.github.com/repos/HentaiMikuy/OneAsmr/releases/latest`（公开仓库无需鉴权；未登录限流 60 次/小时/IP，够用）。
+- 检查：依次请求两个更新源，用第一个给出可用结果的。① Cloudflare Pages 镜像 `https://oneasmr.pages.dev/latest.json`（总超时 10 秒，连不上时尽快切换）；② GitHub API `https://api.github.com/repos/HentaiMikuy/OneAsmr/releases/latest`（公开仓库无需鉴权，未登录限流 60 次/小时/IP）。镜像出现网络错误、HTTP 错误、数据无法解析或缺少 APK 时改用 GitHub；镜像返回已是最新版时直接采用，不再请求 GitHub。两个源都失败时，显示 GitHub 那一侧的错误信息。
 - 版本比较：语义化比较 `major.minor.patch`，标签如 `v0.2.6`。
 - 下载：交给 Android 系统 DownloadManager，写入应用专属的 `getExternalFilesDir(DIRECTORY_DOWNLOADS)/update/`，显示系统下载通知；网络中断时由系统等待网络或重试，不受应用请求的 30 秒总超时限制。
 - 恢复：保存下载任务编号和版本信息，重新进入设置页或重启应用后恢复进度及安装入口；“后台继续”后仍可点击检查更新一栏查看下载或安装。
-- 校验：仅接受系统标记为成功的任务，核对安装包大小；GitHub 返回 SHA-256 时同时核对摘要。失败任务及文件会清理，重试直接重新下载；覆盖安装成功后下次进入设置会清理旧任务和安装包。
+- 校验：仅接受系统标记为成功的任务，核对安装包大小；更新源提供 SHA-256 时同时核对摘要（镜像的摘要由 CI 计算，并已与 GitHub 的摘要比对一致）。失败任务及文件会清理，重试直接重新下载；覆盖安装成功后下次进入设置会清理旧任务和安装包。
 - 安装：FileProvider（`${applicationId}.fileprovider`）+ `ACTION_VIEW` 交给系统安装器；需要 `REQUEST_INSTALL_PACKAGES` 权限与一次「安装未知应用」授权。
 - 授权：使用 `canRequestPackageInstalls()` 检查权限，授权返回后继续安装；取消授权或选择稍后安装时保留安装包和入口。
 
