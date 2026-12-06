@@ -147,6 +147,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -389,6 +390,7 @@ fun LibraryScreen(
                         },
                         onRefresh = viewModel::onPullRefresh,
                         scrapingWorkIds = scrapeState.scrapingWorkIds,
+                        locateWork = viewModel::libraryPositionOf,
                         sharedTransitionScope = sharedTransitionScope,
                         animatedContentScope = animatedContentScope,
                     )
@@ -627,6 +629,7 @@ private fun LibraryContent(
     onScrape: (WorkListItem) -> Unit,
     onRefresh: () -> Unit,
     scrapingWorkIds: Set<String>,
+    locateWork: suspend (workId: String) -> Int?,
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?,
 ) {
@@ -643,6 +646,7 @@ private fun LibraryContent(
                 onRemove = onRemove,
                 onScrape = onScrape,
                 scrapingWorkIds = scrapingWorkIds,
+                locateWork = locateWork,
                 sharedTransitionScope = sharedTransitionScope,
                 animatedContentScope = animatedContentScope,
             )
@@ -1085,6 +1089,7 @@ internal fun LibraryCoverImage(
     type: CoverType,
     modifier: Modifier = Modifier,
     archivePrint: ArchiveCoverPrint? = null,
+    contentScale: ContentScale? = null,
 ) {
     val rjCode = item.rjCode
     val rootFolderUri = item.rootFolderUri
@@ -1108,7 +1113,7 @@ internal fun LibraryCoverImage(
         model = source,
         contentDescription = null,
         modifier = modifier,
-        contentScale = if (archivePrint == null) ContentScale.Crop else ContentScale.Fit,
+        contentScale = contentScale ?: if (archivePrint == null) ContentScale.Crop else ContentScale.Fit,
         placeholder = placeholder,
         error = placeholder,
         fallback = placeholder,
@@ -1439,6 +1444,16 @@ class LibraryViewModel @Inject constructor(
     fun setFilter(value: WorkFilter?) {
         filter.value = value
     }
+
+    /** Where [workId] sits in the library as currently sorted and filtered; null when it is not listed. */
+    suspend fun libraryPositionOf(workId: String): Int? = workDao.libraryPositionOf(
+        workId,
+        // Read the stored sort: at cold start the StateFlows may still hold their defaults.
+        order = settingsStore.librarySortOrder.first(),
+        descending = settingsStore.librarySortDescending.first(),
+        randomSeed = randomSeed,
+        filter = filter.value,
+    )
 
     /** Paged works for the grid/list; recreated when sort or filter changes. */
     val pagingDataFlow: Flow<PagingData<WorkListItem>> =

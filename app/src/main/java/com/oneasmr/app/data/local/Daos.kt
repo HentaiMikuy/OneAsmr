@@ -372,6 +372,26 @@ interface WorkDao {
         return if (degraded == null) primary else DegradingPagingSource(primary, degraded)
     }
 
+    @RawQuery
+    suspend fun workIdsRaw(query: SupportSQLiteQuery): List<String>
+
+    /**
+     * Index of [workId] in the order [pagingSource] pages for the same parameters, or null
+     * when the filter excludes it. Lets the archive shelf jump to a work without paging in
+     * everything before it.
+     */
+    suspend fun libraryPositionOf(
+        workId: String,
+        order: WorkOrder,
+        descending: Boolean,
+        randomSeed: Long,
+        filter: WorkFilter?,
+    ): Int? {
+        val (sql, args) = buildLibrarySql(order, descending, keyword = null, randomSeed, filter)
+        // A single-column result reads the row's first column, w.id.
+        return workIdsRaw(SimpleSupportQuery(sql, args)).indexOf(workId).takeIf { it >= 0 }
+    }
+
     /** Single row of the library list shape by id (search direct-lookup hit). */
     @Query(
         "SELECT w.id AS id, w.title AS title, c.name AS circleName, " +

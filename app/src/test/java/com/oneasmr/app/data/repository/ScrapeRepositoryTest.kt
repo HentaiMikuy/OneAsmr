@@ -161,6 +161,7 @@ class ScrapeRepositoryTest {
             rows[workId]?.let { rows[workId] = it.copy(ageRating = rating, updatedAt = now) }
         }
         override suspend fun getPageRaw(query: SupportSQLiteQuery): List<Work> = emptyList()
+        override suspend fun workIdsRaw(query: SupportSQLiteQuery): List<String> = emptyList()
         override suspend fun searchRaw(query: SupportSQLiteQuery): List<WorkSearchHit> = emptyList()
         override suspend fun getWorksByCircle(circleId: String): List<Work> = emptyList()
         override suspend fun getWorksByTag(tagId: String): List<Work> = emptyList()

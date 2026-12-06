@@ -3,7 +3,16 @@ package com.oneasmr.app.ui.library
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -46,16 +55,20 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -68,16 +81,30 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import com.oneasmr.app.data.local.KeySpec
 import com.oneasmr.app.data.local.ProgressState
 import com.oneasmr.app.data.local.ScrapeStatus
 import com.oneasmr.app.data.local.WorkListItem
 import com.oneasmr.app.data.repository.CoverStore
 import com.oneasmr.app.navigation.LocalBottomClusterHeight
+import com.oneasmr.app.player.SessionConnection
 import com.oneasmr.app.ui.common.progressLabel
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -89,10 +116,22 @@ internal fun LibraryGallery(
     onRemove: (WorkListItem) -> Unit,
     onScrape: (WorkListItem) -> Unit,
     scrapingWorkIds: Set<String>,
+    locateWork: suspend (workId: String) -> Int?,
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?,
 ) {
     var selection by rememberSaveable { mutableIntStateOf(0) }
+    // Turn to the work in the player whenever it changes. Remembering the one already shown
+    // keeps a return from its detail page, or browsing elsewhere on the shelf, from snapping back.
+    val playingWorkId = rememberPlayingWorkId()
+    var locatedWorkId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(playingWorkId) {
+        val workId = playingWorkId?.takeIf { it != locatedWorkId } ?: return@LaunchedEffect
+        locateWork(workId)?.let {
+            selection = it
+            locatedWorkId = workId
+        }
+    }
     val colors = archiveColors()
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(colors.paper).padding(bottom = LocalBottomClusterHeight.current),
@@ -154,6 +193,31 @@ internal fun LibraryGallery(
     }
 }
 
+// Tracks shelf speed in works per second while dragging; a finger held still settles it to zero.
+private class DragSpeed {
+    var value by mutableFloatStateOf(0f)
+        private set
+    private var lastNanos = 0L
+    private var settle: Job? = null
+
+    fun track(scope: CoroutineScope, moved: Float) {
+        val now = System.nanoTime()
+        val seconds = ((now - lastNanos) / 1e9f).coerceIn(0.004f, 0.1f)
+        lastNanos = now
+        value += (moved / seconds - value) * 0.4f
+        settle?.cancel()
+        settle = scope.launch { delay(90); value = 0f }
+    }
+
+    fun reset() {
+        settle?.cancel()
+        value = 0f
+        lastNanos = System.nanoTime()
+    }
+}
+
+private class ShelfSlot(val index: Int, val book: ArchiveBook, val turn: Float, val center: Float, val span: Float)
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ArchiveArray(
@@ -183,6 +247,8 @@ private fun ArchiveArray(
         else motion.animateTo(target, tween(300))
     }
     val position = if (dragging) target else motion.value
+    val scope = rememberCoroutineScope()
+    val dragSpeed = remember { DragSpeed() }
     fun alongDragAxis(x: Float, y: Float) = if (dragAxis == Orientation.Horizontal) x * horizontalSign else y
     val drag = rememberDraggable2DState { delta ->
         if (delta == Offset.Zero) return@rememberDraggable2DState
@@ -190,69 +256,138 @@ private fun ArchiveArray(
         if (dragAxis == null) {
             dragAxis = if (abs(delta.x) >= abs(delta.y)) Orientation.Horizontal else Orientation.Vertical
         }
+        val previous = dragPosition
         dragPosition = (dragPosition - alongDragAxis(delta.x, delta.y) / stepPx).coerceIn(0f, last.toFloat())
+        dragSpeed.track(scope, dragPosition - previous)
         onSelect(dragPosition.roundToInt())
     }
-    // A sleeve opens in place. During a flip the two moving covers share exactly
-    // one cover's extra width, keeping their neighbours on the same shelf.
-    val visible = minOf(last + 1, 5)
+    // The turned book leans a little further into a fast swipe and eases back as it settles.
+    val speed = if (dragging) dragSpeed.value else motion.velocity
+    val tilt by animateFloatAsState(
+        (speed * 1.5f).coerceIn(-14f, 14f), spring(stiffness = Spring.StiffnessMediumLow), label = "tilt",
+    )
+    var fingerX by remember { mutableFloatStateOf(0.5f) }
+    val idleGloss = if (ArchiveGlossSupported) {
+        rememberInfiniteTransition(label = "gloss").animateFloat(
+            0.18f, 0.82f, infiniteRepeatable(tween(4700, easing = EaseInOutSine), RepeatMode.Reverse), label = "gloss",
+        )
+    } else null
+    // Read while drawing so the drifting highlight never recomposes the shelf.
+    val gloss: (() -> Float)? = idleGloss?.let { idle -> { if (dragging) fingerX else idle.value } }
+
+    // Lay out by the continuous position so the focus sits on the stage midline. Only the
+    // neighbourhood is measured; books far from the focus are plain spines of known width.
     val focus = position.coerceIn(0f, last.toFloat())
-    val windowStart = (focus - (visible - 1) / 2f).coerceIn(0f, (last + 1 - visible).toFloat())
-    val gap = 2.5f
-    val spine = 28f
-    val openWidth = if (visible == 1) 210f else 195f
-    val extra = openWidth - spine
-    val shelfWidth = openWidth + (visible - 1) * (spine + gap)
-    val inset = (360f - shelfWidth) / 2f
+    val low = floor(focus).toInt()
+    val high = minOf(last, low + 1)
+    val from = maxOf(0, low - 10)
+    val shelf = ArrayList<ShelfSlot>()
+    var run = 0f
+    for (i in from..minOf(last, high + 10)) {
+        val book = archiveBook(items.peek(i))
+        val turn = (1f - abs(i - focus)).coerceIn(0f, 1f)
+        val span = book.span(ARCHIVE_TURN * turn) + 8f * turn
+        if (i > from) run += 3f + 9f * maxOf(turn, shelf.last().turn)
+        shelf += ShelfSlot(i, book, turn, run + span / 2f, span)
+        run += span
+    }
+    val anchor = shelf[low - from].center + (shelf[high - from].center - shelf[low - from].center) * (focus - low)
+    val shift = 180f - anchor
+    val shadow = shelf.maxOf { it.turn } * 0.9f
+    val shown = items.peek(focus.roundToInt())
+    val glow by animateColorAsState(
+        shown?.let { ArchiveTones.observe(it.rjCode) }.ambient(colors.night, shown?.missing == true),
+        tween(500), label = "glow",
+    )
     Box(
-        Modifier.size(width, unit * 250).clipToBounds().draggable2D(
-            state = drag, enabled = last > 0,
-            onDragStarted = {
-                dragAxis = null
-                dragPosition = motion.value.coerceIn(0f, last.toFloat())
-                dragging = true
-            },
-            onDragStopped = { velocity ->
-                val fling = (alongDragAxis(velocity.x, velocity.y) / stepPx * 0.075f).coerceIn(-1f, 1f)
-                onSelect((dragPosition - fling).roundToInt().coerceIn(0, last))
-                dragging = false
-            },
-        ),
+        Modifier.size(width, unit * 300).clipToBounds()
+            .then(
+                if (gloss == null) Modifier else Modifier.pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull() ?: continue
+                            fingerX = (change.position.x / size.width).coerceIn(0f, 1f)
+                        }
+                    }
+                },
+            )
+            .draggable2D(
+                state = drag, enabled = last > 0,
+                onDragStarted = {
+                    dragAxis = null
+                    dragPosition = motion.value.coerceIn(0f, last.toFloat())
+                    dragSpeed.reset()
+                    dragging = true
+                },
+                onDragStopped = { velocity ->
+                    val fling = (alongDragAxis(velocity.x, velocity.y) / stepPx * 0.075f).coerceIn(-1f, 1f)
+                    onSelect((dragPosition - fling).roundToInt().coerceIn(0, last))
+                    dragging = false
+                    dragSpeed.reset()
+                },
+            ),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val u = size.width / 360f
-            val left = (inset - 5f) * u
-            val ledge = (shelfWidth + 10f) * u
-            val y = 222f * u
-            drawRect(
-                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.12f), Color.Transparent), y, y + 9f * u),
-                topLeft = Offset(left + 2f * u, y), size = Size(ledge - 4f * u, 9f * u),
-            )
-            drawRect(colors.edge, Offset(left, y - 3f * u), Size(ledge, 3f * u))
-            drawRect(colors.metal, Offset(left, y), Size(ledge, 1.2f * u))
+            val glowCenter = Offset(size.width / 2f, size.height * 0.46f)
+            val glowRadius = size.width * 0.6f
+            scale(1f, size.height * 0.52f / glowRadius, glowCenter) {
+                drawCircle(
+                    Brush.radialGradient(0f to glow, 0.72f to glow.copy(alpha = 0f), center = glowCenter, radius = glowRadius),
+                    glowRadius, glowCenter,
+                )
+            }
+            // The deck receding behind the books.
+            val deckTop = 196f * u
+            val deckSize = Size(size.width, 36f * u)
+            drawRect(Brush.verticalGradient(listOf(colors.deckBack, colors.deckFront), deckTop, deckTop + deckSize.height),
+                Offset(0f, deckTop), deckSize)
+            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.10f), Color.Transparent), deckTop, deckTop + deckSize.height),
+                Offset(0f, deckTop), deckSize)
+            val shadowCenter = Offset(size.width / 2f, 231f * u)
+            scale(1f, 22f / 200f, shadowCenter) {
+                drawCircle(
+                    Brush.radialGradient(
+                        0f to Color.Black.copy(alpha = 0.32f * shadow), 0.55f to Color.Black.copy(alpha = 0.2f * shadow),
+                        1f to Color.Transparent, center = shadowCenter, radius = 100f * u,
+                    ),
+                    100f * u, shadowCenter,
+                )
+            }
         }
-        val first = windowStart.toInt()
-        val end = minOf(last, kotlin.math.ceil(windowStart + visible - 1).toInt())
-        for (i in first..end) {
+        for (slot in shelf) {
+            val left = slot.center + shift - slot.span / 2f
+            if (left + slot.span < -24f || left > 384f) continue
+            val i = slot.index
             val item = items[i]
-            val opening = (1f - abs(i - focus)).coerceIn(0f, 1f)
-            val left = inset + (i - windowStart) * (spine + gap) + extra * (i - focus).coerceIn(0f, 1f)
-            val widthUnits = spine + extra * opening
-            val heightUnits = 178f + (i % 3) * 2f + opening * (22f - (i % 3) * 2f)
             key(item?.id ?: i) {
                 ArchiveCase(
-                    item = item, number = i + 1, colors = colors, opening = opening,
-                    spineWidth = unit * spine, coverWidth = unit * (openWidth - spine * 0.47f),
-                    selected = i == selected, coverStore = coverStore,
+                    item = item, number = i + 1, colors = colors, book = slot.book, unit = unit,
+                    turn = slot.turn, tilt = tilt, selected = i == selected, coverStore = coverStore, gloss = gloss,
                     onClick = { if (i == selected && item != null) onOpenWork(item.id) else onSelect(i) },
                     modifier = Modifier
-                        .offset(unit * left, unit * (219f - heightUnits - 4f * opening))
-                        .size(unit * widthUnits, unit * heightUnits)
-                        .alpha(1f - maxOf(windowStart - i, i - (windowStart + visible - 1), 0f))
-                        .zIndex(opening),
+                        .offset(unit * (left + 4f * slot.turn), unit * (232f - slot.book.height))
+                        .size(unit * slot.book.span(ARCHIVE_TURN * slot.turn), unit * slot.book.height)
+                        .zIndex((100f - abs(i - focus) * 10f).coerceAtLeast(1f)),
                     sharedTransitionScope = sharedTransitionScope, animatedContentScope = animatedContentScope,
                 )
             }
+        }
+        // The ledge lip and the edge fades sit in front of the books.
+        Canvas(Modifier.fillMaxSize().zIndex(1000f)) {
+            val u = size.width / 360f
+            val ledgeTop = 232f * u
+            val ledgeBottom = ledgeTop + 12f * u
+            drawRect(Brush.verticalGradient(listOf(colors.ledgeTop, colors.ledgeBottom), ledgeTop, ledgeBottom),
+                Offset(0f, ledgeTop), Size(size.width, ledgeBottom - ledgeTop))
+            drawRect(Color.White.copy(alpha = 0.35f), Offset(0f, ledgeTop), Size(size.width, u))
+            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent), ledgeBottom, ledgeBottom + 8f * u),
+                Offset(0f, ledgeBottom), Size(size.width, 8f * u))
+            val fade = 34f * u
+            drawRect(Brush.horizontalGradient(listOf(colors.paper, colors.paper.copy(alpha = 0f)), 0f, fade),
+                size = Size(fade, size.height))
+            drawRect(Brush.horizontalGradient(listOf(colors.paper.copy(alpha = 0f), colors.paper), size.width - fade, size.width),
+                Offset(size.width - fade, 0f), Size(fade, size.height))
         }
     }
 }
@@ -329,4 +464,26 @@ private fun ArchiveEntry(
         if (item.missing) TextButton(onClick = onRemove) { Text("移除") }
         else LibraryScrapeButton(item.scrapeStatus, scraping, onClick = onScrape)
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ArchivePlaybackEntryPoint {
+    fun sessionConnection(): SessionConnection
+}
+
+/** The library work loaded in the player, or null; play/pause and progress ticks do not recompose. */
+@Composable
+private fun rememberPlayingWorkId(): String? {
+    val context = LocalContext.current
+    val playing = remember(context) {
+        EntryPointAccessors.fromApplication(context.applicationContext, ArchivePlaybackEntryPoint::class.java)
+            .sessionConnection().snapshot
+            .map { snapshot ->
+                // Single files and remote works are not on the shelf.
+                snapshot.workId?.takeIf { KeySpec.parseWorkId(it)?.sourceScope == KeySpec.LOCAL_SOURCE }
+            }
+            .distinctUntilChanged()
+    }
+    return playing.collectAsStateWithLifecycle(null).value
 }
