@@ -114,6 +114,7 @@ class SettingsViewModelTest {
             rows[workId]?.let { rows[workId] = it.copy(ageRating = rating, updatedAt = now) }
         }
         override suspend fun getPageRaw(query: androidx.sqlite.db.SupportSQLiteQuery): List<Work> = emptyList()
+        override suspend fun workIdsRaw(query: androidx.sqlite.db.SupportSQLiteQuery): List<String> = emptyList()
         override suspend fun searchRaw(query: androidx.sqlite.db.SupportSQLiteQuery): List<com.oneasmr.app.data.local.WorkSearchHit> = emptyList()
         override suspend fun getWorksByCircle(circleId: String): List<Work> = emptyList()
         override suspend fun getWorksByTag(tagId: String): List<Work> = emptyList()
