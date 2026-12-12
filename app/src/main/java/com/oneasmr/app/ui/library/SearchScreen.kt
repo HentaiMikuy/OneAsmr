@@ -12,15 +12,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,12 +38,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -55,21 +62,22 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.oneasmr.app.data.local.KeySpec
 import com.oneasmr.app.data.local.WorkDao
 import com.oneasmr.app.data.local.WorkListItem
 import com.oneasmr.app.data.local.WorkOrder
 import com.oneasmr.app.data.local.WorkPagingSourceFactory
+import com.oneasmr.app.data.local.WorkSearchScope
 import com.oneasmr.app.data.local.settings.SettingsStore
-import com.oneasmr.app.navigation.LocalBottomClusterHeight
 import com.oneasmr.app.data.repository.CoverType
+import com.oneasmr.app.navigation.LocalBottomClusterHeight
 import com.oneasmr.app.ui.common.CoverImage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -79,56 +87,29 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/**
- * Task 13 search: type-to-search with a 300ms debounce (blank clears
- * instantly), hit rules per plan — a pure (RJ|BJ|VJ)?\d{6,8} is a direct code
- * lookup (with FTS fallback on a miss, e.g. 7-digit input), everything else
- * runs the FTS5 trigram search over title/circle/tag/va (Task 4's four-table
- * UNION). Results are paged with the SHARED library sort (order + direction
- * persisted in [SettingsStore]), so sort+search composition is a single
- * DAO-level query (order field + keyword), never in-memory filtering.
- *
- * Debounce runs on the ViewModel scope's dispatcher, which unit tests
- * replace with a StandardTestDispatcher — the 300ms is virtual-clock time,
- * no real sleeps (repo flake convention). DAO queries execute on Room's
- * query executor (suspend DAO contract), never the main thread.
- *
- * FTS5 trigram UX note: a query shorter than 3 characters can never match
- * (SQLite trigram tokenizer emits no tokens for 1-2 char input) — such
- * queries short-circuit to a hint phase instead of an empty page.
- */
 sealed interface SearchPhase {
     data object Idle : SearchPhase
-    data object ShortQuery : SearchPhase
     data object Loading : SearchPhase
     data object Results : SearchPhase
 }
 
 data class SearchUiState(
-    val phase: SearchPhase,
-    val query: String,
-    val directHit: WorkListItem?,
-) {
-    companion object {
-        val EMPTY = SearchUiState(SearchPhase.Idle, "", null)
-    }
-}
+    val phase: SearchPhase = SearchPhase.Idle,
+    val query: String = "",
+    val scope: WorkSearchScope = WorkSearchScope.ALL,
+    val directHit: WorkListItem? = null,
+)
 
-/** Internal search pipeline step: what the settled query resolves to. */
-private sealed interface SearchMeta {
-    data object Idle : SearchMeta
-    data class ShortQuery(val term: String) : SearchMeta
-    data class DirectHit(val term: String, val work: WorkListItem) : SearchMeta
-    data class Searching(val term: String) : SearchMeta
-}
+private data class SearchRequest(val term: String, val scope: WorkSearchScope)
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val workDao: WorkDao,
@@ -144,82 +125,7 @@ class SearchViewModel @Inject constructor(
     /** Raw text field value (what the user typed, including trailing spaces). */
     val queryText: StateFlow<String> = queryInput.asStateFlow()
 
-    /** Settled, trimmed query after the 300ms debounce (0ms for blank = instant clear). */
-    private val settledQuery: Flow<String> = queryInput
-        .debounce { if (it.isBlank()) 0L else DEBOUNCE_MS }
-        .distinctUntilChanged()
-        .map { it.trim() }
-
-    /** Resolves the settled query: direct code probe (with FTS fallback on miss) or FTS. */
-    private val searchMeta: Flow<SearchMeta> = settledQuery.flatMapLatest { term ->
-        when {
-            term.isEmpty() -> flowOf(SearchMeta.Idle)
-            term.length < MIN_FTS_CHARS -> flowOf(SearchMeta.ShortQuery(term))
-            else -> flow {
-                val intent = SearchIntentClassifier.classify(term)
-                when (intent) {
-                    is SearchIntentClassifier.Intent.DirectCode -> {
-                        val hit = probeDirectCode(intent.codes)
-                        if (hit != null) emit(SearchMeta.DirectHit(term, hit))
-                        else emit(SearchMeta.Searching(term))
-                    }
-                    is SearchIntentClassifier.Intent.FtsQuery -> emit(SearchMeta.Searching(term))
-                }
-            }
-        }
-    }
-
-    /**
-     * Paged result stream tagged with the term it belongs to, ordered by the
-     * shared library sort. Restarts (flatMapLatest) whenever the settled
-     * query OR the sort selection changes — sort + search composition at the
-     * DAO level.
-     */
-    private val paged: Flow<Pair<String, PagingData<WorkListItem>>> = combine(
-        searchMeta,
-        settingsStore.librarySortOrder,
-        settingsStore.librarySortDescending,
-    ) { meta, order, descending -> Triple(meta, order, descending) }
-        .flatMapLatest { (meta, order, descending) ->
-            if (meta is SearchMeta.Searching) {
-                Pager(
-                    config = PagingConfig(pageSize = PAGE_SIZE),
-                    pagingSourceFactory = {
-                        pagingSourceFactory.create(order, descending, meta.term, randomSeed, filter = null)
-                    },
-                ).flow.map { meta.term to it }
-            } else {
-                flowOf("" to PagingData.empty())
-            }
-        }
-
-    /**
-     * Combined UI state: the meta phase (idle / short-query / loading /
-     * results with direct hit). The RESULTS phase is only entered once the
-     * paged stream carries the SAME term, so stale results from the previous
-     * query never render under the new one. PagingData itself deliberately
-     * does NOT ride in this state — a PagingData instance is single-shot and
-     * must be collected through the shared [pagingDataFlow] instead.
-     */
-    val uiState: StateFlow<SearchUiState> = combine(searchMeta, paged) { meta, (pagedTerm, _) ->
-        when (meta) {
-            SearchMeta.Idle -> SearchUiState(SearchPhase.Idle, "", null)
-            is SearchMeta.ShortQuery -> SearchUiState(SearchPhase.ShortQuery, meta.term, null)
-            is SearchMeta.DirectHit -> SearchUiState(SearchPhase.Results, meta.term, meta.work)
-            is SearchMeta.Searching ->
-                if (pagedTerm == meta.term) SearchUiState(SearchPhase.Results, meta.term, null)
-                else SearchUiState(SearchPhase.Loading, meta.term, null)
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState.EMPTY)
-
-    /**
-     * Paged results for [collectAsLazyPagingItems]. Shared via cachedIn so
-     * every consumer (UI + tests) collects the PagingData stream through one
-     * collector — a PagingData instance cannot be collected twice, and
-     * StateFlow embedding would replay the same instance on re-subscription.
-     */
-    val pagingDataFlow: Flow<PagingData<WorkListItem>> =
-        paged.map { it.second }.cachedIn(viewModelScope)
+    private val searchScope = MutableStateFlow(WorkSearchScope.ALL)
 
     val sortOrder: StateFlow<WorkOrder> =
         settingsStore.librarySortOrder.stateIn(viewModelScope, SharingStarted.Eagerly, WorkOrder.ID)
@@ -227,21 +133,79 @@ class SearchViewModel @Inject constructor(
     val sortDescending: StateFlow<Boolean> =
         settingsStore.librarySortDescending.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    // 仅输入文字需要防抖。清空、切换搜索范围都立即生效。
+    private val settledQuery = queryInput
+        .map { it.trim() }
+        .distinctUntilChanged()
+        .debounce { if (it.isEmpty()) 0L else DEBOUNCE_MS }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
+
+    private val requests = combine(settledQuery, searchScope) { term, scope -> SearchRequest(term, scope) }
+
+    private val resolved = requests.mapLatest { (term, scope) ->
+        // 精确编号直查只在全部和编号范围生效。未命中时仍按原范围做包含匹配。
+        val intent = if (scope == WorkSearchScope.ALL || scope == WorkSearchScope.CODE) {
+            SearchIntentClassifier.classify(term)
+        } else {
+            null
+        }
+        val hit = if (intent is SearchIntentClassifier.Intent.DirectCode) probeDirectCode(intent.codes) else null
+        SearchUiState(
+            phase = if (term.isEmpty()) SearchPhase.Idle else SearchPhase.Results,
+            query = term,
+            scope = scope,
+            directHit = hit,
+        )
+    }
+
+    // 同一代分页只创建一次。界面用完整的查询条件判断是否仍在加载，
+    // PagingData 的内容只由下方 cachedIn 的流消费。
+    private val paged = combine(resolved, sortOrder, sortDescending) { state, order, descending ->
+        Triple(state, order, descending)
+    }.flatMapLatest { (state, order, descending) ->
+        if (state.phase == SearchPhase.Idle || state.directHit != null) {
+            flowOf(state to PagingData.empty<WorkListItem>())
+        } else {
+            Pager(
+                config = PagingConfig(pageSize = PAGE_SIZE),
+                pagingSourceFactory = {
+                    pagingSourceFactory.create(
+                        order, descending, state.query, randomSeed, filter = null, scope = state.scope,
+                    )
+                },
+            ).flow.map { state to it }
+        }
+    }.shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    val uiState: StateFlow<SearchUiState> = combine(requests, paged) { request, (state, _) ->
+        when {
+            request.term.isEmpty() -> SearchUiState(scope = request.scope)
+            request.term != state.query || request.scope != state.scope ->
+                SearchUiState(SearchPhase.Loading, request.term, request.scope)
+            else -> state
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState())
+
+    val pagingDataFlow: Flow<PagingData<WorkListItem>> =
+        paged.map { it.second }.cachedIn(viewModelScope)
+
     val recentSearches: StateFlow<List<String>> =
         settingsStore.recentSearches.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
-        // Persist every settled non-blank search term (>= 3 chars), newest
-        // first, capped by SettingsStore; clearable from the UI.
         viewModelScope.launch {
             settledQuery.collect { term ->
-                if (term.length >= MIN_FTS_CHARS) settingsStore.addRecentSearch(term)
+                if (term.isNotEmpty()) settingsStore.addRecentSearch(term)
             }
         }
     }
 
     fun onQueryChange(value: String) {
         queryInput.value = value
+    }
+
+    fun setSearchScope(scope: WorkSearchScope) {
+        searchScope.value = scope
     }
 
     fun setSort(order: WorkOrder, descending: Boolean) {
@@ -263,7 +227,6 @@ class SearchViewModel @Inject constructor(
 
     companion object {
         const val DEBOUNCE_MS = 300L
-        const val MIN_FTS_CHARS = 3
         const val PAGE_SIZE = 30
     }
 }
@@ -308,12 +271,20 @@ fun SearchScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            SearchScopeMenu(scope = state.scope, onSelect = viewModel::setSearchScope)
+            Spacer(Modifier.width(8.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("搜索标题 / 社团 / 标签 / CV / 编号") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                placeholder = {
+                    val hint = when (state.scope) {
+                        WorkSearchScope.ALL -> "搜索作品"
+                        WorkSearchScope.VA -> "输入声优名"
+                        else -> "输入${state.scope.label()}"
+                    }
+                    Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
                 trailingIcon = if (query.isNotEmpty()) {
                     {
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
@@ -346,10 +317,6 @@ fun SearchScreen(
                 onPick = viewModel::onQueryChange,
                 onClear = viewModel::clearRecentSearches,
             )
-            SearchPhase.ShortQuery -> CenteredMessage(
-                title = "关键词太短",
-                message = "FTS trigram 索引要求至少 3 个字符（1-2 个字符的查询按 SQLite 设计不会命中）。",
-            )
             SearchPhase.Loading -> CenteredMessage(title = null, message = null, loading = true)
             SearchPhase.Results -> {
                 val direct = state.directHit
@@ -371,7 +338,11 @@ fun SearchScreen(
                         )
                         itemCount == 0 -> CenteredMessage(
                             title = "没有找到与「${state.query}」相关的作品",
-                            message = "试试更短的关键词，或直接输入 RJ 编号。",
+                            message = if (state.scope == WorkSearchScope.ALL) {
+                                "试试其他关键词或作品编号。"
+                            } else {
+                                "试试其他关键词，或将搜索范围切换为「全部」。"
+                            },
                         )
                         else -> {
                             Text(
@@ -405,13 +376,60 @@ fun SearchScreen(
     }
 }
 
+private fun WorkSearchScope.label(): String = when (this) {
+    WorkSearchScope.ALL -> "全部"
+    WorkSearchScope.VA -> "声优"
+    WorkSearchScope.TITLE -> "标题"
+    WorkSearchScope.CODE -> "作品编号"
+    WorkSearchScope.CIRCLE -> "社团"
+    WorkSearchScope.TAG -> "标签"
+}
+
+@Composable
+private fun SearchScopeMenu(scope: WorkSearchScope, onSelect: (WorkSearchScope) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Surface(
+            onClick = { expanded = true },
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.semantics { contentDescription = "搜索范围，${scope.label()}" },
+        ) {
+            Row(
+                modifier = Modifier.heightIn(min = 56.dp).padding(start = 14.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // 保持两字宽，切换到作品编号时也不挤压输入框。
+                Text(if (scope == WorkSearchScope.CODE) "编号" else scope.label(), maxLines = 1)
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            WorkSearchScope.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label()) },
+                    trailingIcon = if (option == scope) {
+                        { Icon(Icons.Filled.Check, contentDescription = "已选中") }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(option)
+                    },
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecentSearches(terms: List<String>, onPick: (String) -> Unit, onClear: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         if (terms.isEmpty()) {
             Text(
-                "输入关键词搜索作品：支持编号直查（如 RJ123456）、以及按标题 / 社团 / 标签 / CV 名称搜索。",
+                "输入一个字就能搜索。点击左侧菜单，可按声优、标题、作品编号、社团或标签查找。",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

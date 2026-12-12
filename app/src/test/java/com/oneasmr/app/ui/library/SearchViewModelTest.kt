@@ -14,6 +14,7 @@ import com.oneasmr.app.data.local.Work
 import com.oneasmr.app.data.local.WorkListItem
 import com.oneasmr.app.data.local.WorkOrder
 import com.oneasmr.app.data.local.WorkPagingSourceFactory
+import com.oneasmr.app.data.local.WorkSearchScope
 import com.oneasmr.app.data.local.WorkTag
 import com.oneasmr.app.data.local.WorkVa
 import com.oneasmr.app.data.local.settings.SettingsStore
@@ -94,9 +95,7 @@ class SearchViewModelTest {
         viewModel = SearchViewModel(
             workDao = db.workDao(),
             settingsStore = settings,
-            pagingSourceFactory = WorkPagingSourceFactory { order, descending, keyword, randomSeed, _ ->
-                db.workDao().pagingSource(order, descending, keyword, randomSeed)
-            },
+            pagingSourceFactory = WorkPagingSourceFactory(db.workDao()::pagingSource),
         )
     }
 
@@ -162,8 +161,8 @@ class SearchViewModelTest {
         assertEquals(SearchPhase.Idle, before.phase)
 
         scheduler.advanceTimeBy(1)
-        val after = awaitState { it.phase == SearchPhase.ShortQuery }
-        assertEquals(SearchPhase.ShortQuery, after.phase)
+        val after = awaitState { it.phase == SearchPhase.Results }
+        assertEquals("催", after.query)
     }
 
     @Test
@@ -348,17 +347,57 @@ class SearchViewModelTest {
         assertEquals(listOf("local:RJ100"), awaitResultsCount(1).map { it.id })
     }
 
-    // ---------- failure paths: garbage / short / no-results ----------
+    // ---------- short queries and scope changes ----------
 
     @Test
-    fun `short query shows the hint phase and never hits the database`() = runTest(scheduler) {
-        db.workDao().upsert(work("local:RJ100", "催眠音声テスト"))
-        viewModel.onQueryChange("催")
+    fun `one and two characters return matching works without duplicate rows`() = runTest(scheduler) {
+        seedDimensionData()
+        viewModel.onQueryChange("眠")
         scheduler.advanceTimeBy(SearchViewModel.DEBOUNCE_MS)
-        val state = awaitState { it.phase == SearchPhase.ShortQuery }
-        assertEquals("催", state.query)
-        assertNull(state.directHit)
+        assertEquals(listOf("local:RJ100", "local:RJ200"), awaitResultsCount(2).map { it.id })
+
+        viewModel.onQueryChange("助眠")
+        scheduler.advanceTimeBy(SearchViewModel.DEBOUNCE_MS)
+        assertEquals("local:RJ100", awaitResults { it.size == 1 }.single().id)
     }
+
+    @Test
+    fun `changing scope reruns the same single character against only the selected field`() = runTest(scheduler) {
+        seedDimensionData()
+        db.workDao().upsert(work("local:RJ500", "月光"))
+        viewModel.onQueryChange("月")
+        scheduler.advanceTimeBy(SearchViewModel.DEBOUNCE_MS)
+        assertEquals(listOf("local:RJ100", "local:RJ500"), awaitResultsCount(2).map { it.id })
+
+        viewModel.setSearchScope(WorkSearchScope.VA)
+        assertEquals("local:RJ100", awaitResults { it.size == 1 }.single().id)
+        viewModel.setSearchScope(WorkSearchScope.TITLE)
+        val title = awaitResults { it.singleOrNull()?.id == "local:RJ500" }
+        assertEquals("月光", title.single().title)
+        assertEquals("月", viewModel.queryText.value)
+        assertEquals(listOf("月"), settings.recentSearches.first { it.isNotEmpty() })
+    }
+
+    @Test
+    fun `code probes cannot override title scope when switching with the same query`() = runTest(scheduler) {
+        db.workDao().upsertAll(
+            listOf(work("local:RJ123456", "本篇"), work("local:BJ654321", "RJ123456 特典")),
+        )
+        viewModel.onQueryChange("RJ123456")
+        scheduler.advanceTimeBy(SearchViewModel.DEBOUNCE_MS)
+        assertEquals("local:RJ123456", awaitState { it.directHit != null }.directHit?.id)
+
+        viewModel.setSearchScope(WorkSearchScope.TITLE)
+        val state = awaitState { it.scope == WorkSearchScope.TITLE && it.phase == SearchPhase.Results }
+        assertNull(state.directHit)
+        assertEquals("local:BJ654321", awaitResultsCount(1).single().id)
+
+        viewModel.setSearchScope(WorkSearchScope.CODE)
+        val direct = awaitState { it.scope == WorkSearchScope.CODE && it.phase == SearchPhase.Results }
+        assertEquals("local:RJ123456", direct.directHit?.id)
+    }
+
+    // ---------- failure paths: garbage / no-results ----------
 
     @Test
     fun `garbage query never crashes and returns a results phase`() = runTest(scheduler) {
@@ -454,13 +493,13 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `blank and short queries are never saved as recent terms`() = runTest(scheduler) {
+    fun `recent terms include short queries and ignore blanks`() = runTest(scheduler) {
         viewModel.onQueryChange("   ")
         scheduler.advanceUntilIdle()
-        viewModel.onQueryChange("催")
-        scheduler.advanceTimeBy(SearchViewModel.DEBOUNCE_MS)
-        scheduler.advanceUntilIdle()
         assertEquals(emptyList<String>(), settings.recentSearches.first())
+        viewModel.onQueryChange(" 催 ")
+        scheduler.advanceTimeBy(SearchViewModel.DEBOUNCE_MS)
+        assertEquals(listOf("催"), settings.recentSearches.first { it.isNotEmpty() })
     }
 
     @Test
@@ -474,9 +513,7 @@ class SearchViewModelTest {
         val restarted = SearchViewModel(
             workDao = db.workDao(),
             settingsStore = restartedStore,
-            pagingSourceFactory = WorkPagingSourceFactory { o, d, k, s, _ ->
-                db.workDao().pagingSource(o, d, k, s)
-            },
+            pagingSourceFactory = WorkPagingSourceFactory(db.workDao()::pagingSource),
         )
         assertEquals(listOf("催眠音"), restarted.recentSearches.first { it.isNotEmpty() })
         restarted.viewModelScope.cancel()
@@ -509,6 +546,7 @@ class SearchViewModelTest {
         val state = awaitState { true }
         assertEquals(SearchPhase.Idle, state.phase)
         assertEquals("", viewModel.queryText.value)
+        assertEquals(WorkSearchScope.ALL, state.scope)
         assertNull(state.directHit)
     }
 

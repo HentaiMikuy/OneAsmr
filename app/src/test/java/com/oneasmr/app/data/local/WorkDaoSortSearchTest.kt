@@ -239,6 +239,57 @@ class WorkDaoSortSearchTest {
     }
 
     @Test
+    fun `short searches only include the selected field and deduplicate matching names`() = runBlocking {
+        val dao = db.workDao()
+        db.circleDao().upsertAll(listOf(Circle("circle", "月光社", "yueguang")))
+        db.tagDao().upsertAll(listOf(Tag("tag", "赏月")))
+        db.vaDao().upsertAll(listOf(Va("va1", "秋月", "aki"), Va("va2", "月乃", "tsuki")))
+        dao.upsertAll(
+            listOf(
+                work("local:RJ100", "月夜"),
+                work("local:RJ200", "A").copy(circleId = "circle"),
+                work("local:RJ300", "B"),
+                work("local:RJ400", "C"),
+            ),
+        )
+        db.workTagDao().insertAll(listOf(WorkTag("local:RJ300", "tag")))
+        db.workVaDao().insertAll(listOf(WorkVa("local:RJ400", "va1"), WorkVa("local:RJ400", "va2")))
+
+        suspend fun ids(scope: WorkSearchScope) =
+            fullWalk(dao.pagingSource(WorkOrder.ID, true, "月", 1L, scope = scope)).map { it.id }
+
+        assertEquals(listOf("local:RJ100"), ids(WorkSearchScope.TITLE))
+        assertEquals(listOf("local:RJ200"), ids(WorkSearchScope.CIRCLE))
+        assertEquals(listOf("local:RJ300"), ids(WorkSearchScope.TAG))
+        assertEquals(listOf("local:RJ400"), ids(WorkSearchScope.VA))
+        assertTrue(ids(WorkSearchScope.CODE).isEmpty())
+        assertEquals(
+            listOf("local:RJ400", "local:RJ300", "local:RJ200", "local:RJ100"),
+            ids(WorkSearchScope.ALL),
+        )
+        assertEquals(listOf(WorkSearchHit("local:RJ400", "va")), dao.search("月", WorkSearchScope.VA))
+    }
+
+    @Test
+    fun `partial code matches bare digits or lowercase prefixes but never the source or title`() = runBlocking {
+        val dao = db.workDao()
+        dao.upsertAll(listOf(work("local:RJ123456", "A"), work("local:VJ654321", "RJ123")))
+        suspend fun codes(term: String) = fullWalk(
+            dao.pagingSource(WorkOrder.ID, false, term, 1L, scope = WorkSearchScope.CODE),
+        ).map { it.rjCode }
+
+        assertEquals(listOf("RJ123456"), codes("r"))
+        assertEquals(listOf("RJ123456"), codes("rj123"))
+        assertEquals(listOf("VJ654321"), codes("54"))
+        assertTrue(codes("l").isEmpty())
+        assertTrue(codes("%").isEmpty())
+        assertEquals(
+            listOf("local:RJ123456", "local:VJ654321"),
+            fullWalk(dao.pagingSource(WorkOrder.ID, false, "123", 1L)).map { it.id },
+        )
+    }
+
+    @Test
     fun `keyword wildcards are escaped not interpreted`() = runBlocking {
         db.workDao().upsertAll(
             listOf(

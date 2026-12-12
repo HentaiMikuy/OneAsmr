@@ -154,6 +154,7 @@ class ScrapeRepositoryTest {
             keyword: String?,
             randomSeed: Long,
             filter: com.oneasmr.app.data.local.WorkFilter?,
+            scope: com.oneasmr.app.data.local.WorkSearchScope,
         ): PagingSource<Int, WorkListItem> = throw UnsupportedOperationException("not used by ScrapeRepository")
         override suspend fun getListItemById(id: String): WorkListItem? = null
         override suspend fun markMissingInternal(ids: List<String>, now: Long) = Unit

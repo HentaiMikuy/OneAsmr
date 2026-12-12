@@ -115,7 +115,7 @@ class LibraryViewModelTest {
             bookkeeping = bookkeeping,
             scanController = controller,
             settingsStore = settings,
-            pagingSourceFactory = WorkPagingSourceFactory { _, _, _, _, filter ->
+            pagingSourceFactory = WorkPagingSourceFactory { _, _, _, _, filter, _ ->
                 lastFactoryFilter = filter
                 FakePagingSource(sampleItems)
             },
@@ -364,7 +364,7 @@ class LibraryViewModelTest {
             bookkeeping = bookkeeping,
             scanController = controller,
             settingsStore = restarted,
-            pagingSourceFactory = WorkPagingSourceFactory { _, _, _, _, _ -> FakePagingSource(emptyList()) },
+            pagingSourceFactory = WorkPagingSourceFactory { _, _, _, _, _, _ -> FakePagingSource(emptyList()) },
         )
         assertEquals(LibraryViewMode.LIST, newVm.libraryViewMode.first { it == LibraryViewMode.LIST })
         newVm.viewModelScope.cancel()
@@ -422,7 +422,7 @@ class LibraryViewModelTest {
             bookkeeping = bookkeeping,
             scanController = controller,
             settingsStore = restarted,
-            pagingSourceFactory = WorkPagingSourceFactory { _, _, _, _, _ -> FakePagingSource(emptyList()) },
+            pagingSourceFactory = WorkPagingSourceFactory { _, _, _, _, _, _ -> FakePagingSource(emptyList()) },
         )
         assertEquals(WorkOrder.TITLE_SORT_KEY, newVm.sortOrder.first { it == WorkOrder.TITLE_SORT_KEY })
         assertEquals(true, newVm.sortDescending.first { it })

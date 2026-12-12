@@ -28,16 +28,14 @@ object OneAsmrDatabaseModule {
     /**
      * Task 12/13/15 library paging: a fresh [PagingSource] per Pager
      * generation carrying the full sort + search + filter parameters (order
-     * field, direction, keyword, session random seed, review filter). Factory
+     * field, direction, keyword, session random seed, review filter, search scope). Factory
      * injection keeps LibraryViewModel/SearchViewModel unit-testable with a
      * fake source while production always pages through Room's
      * LimitOffsetPagingSource.
      */
     @Provides
     fun provideWorkPagingSourceFactory(workDao: WorkDao): WorkPagingSourceFactory =
-        WorkPagingSourceFactory { order, descending, keyword, randomSeed, filter ->
-            workDao.pagingSource(order, descending, keyword, randomSeed, filter)
-        }
+        WorkPagingSourceFactory(workDao::pagingSource)
 
     @Provides
     fun provideCircleDao(db: OneAsmrDatabase): CircleDao = db.circleDao()

@@ -53,7 +53,7 @@ enum class WorkOrder(val sql: String) {
     }
 }
 
-/** One search hit: a work id plus the dimension (title/circle/tag/va) it matched in. */
+/** One search hit: a work id plus the dimension (title/circle/tag/va/code) it matched in. */
 data class WorkSearchHit(val workId: String, val matchedIn: String)
 
 /** One library card/row (Task 12): the work joined with its circle name and
@@ -102,7 +102,7 @@ sealed interface WorkFilter {
 /**
  * Task 12/13/15: creates a fresh [PagingSource] per Pager generation with the
  * full sort + search + filter parameters (order field, direction, keyword,
- * random seed, filter). Hilt provides the Room-backed instance; unit tests
+ * random seed, filter, scope). Hilt provides the Room-backed instance; unit tests
  * inject a fake source over a plain list so Pager runs on the test's virtual
  * scheduler (no real IO threads).
  */
@@ -113,6 +113,7 @@ fun interface WorkPagingSourceFactory {
         keyword: String?,
         randomSeed: Long,
         filter: WorkFilter?,
+        scope: WorkSearchScope,
     ): PagingSource<Int, WorkListItem>
 }
 
@@ -146,51 +147,6 @@ object EmptyDimensionPagingSource : PagingSource<Int, WorkListItem>() {
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, WorkListItem> =
         LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
 }
-
-/**
- * FTS5 trigram search across the four indexed dimensions, UNIONed like the
- * LIKE fallback so both paths return the same shape.
- */
-private const val FTS_SEARCH_SQL = """
-    SELECT w.id AS workId, 'title' AS matchedIn
-    FROM work_fts f JOIN work w ON w.rowid = f.rowid
-    WHERE work_fts MATCH :query
-    UNION
-    SELECT w.id AS workId, 'circle' AS matchedIn
-    FROM circle_fts f JOIN circle c ON c.rowid = f.rowid JOIN work w ON w.circleId = c.id
-    WHERE circle_fts MATCH :query
-    UNION
-    SELECT w.id AS workId, 'tag' AS matchedIn
-    FROM tag_fts f JOIN tag t ON t.rowid = f.rowid
-    JOIN work_tag wt ON wt.tagId = t.id JOIN work w ON w.id = wt.workId
-    WHERE tag_fts MATCH :query
-    UNION
-    SELECT w.id AS workId, 'va' AS matchedIn
-    FROM va_fts f JOIN va v ON v.rowid = f.rowid
-    JOIN work_va wv ON wv.vaId = v.id JOIN work w ON w.id = wv.workId
-    WHERE va_fts MATCH :query
-    ORDER BY workId
-"""
-
-/** LIKE fallback with the same shape; query is pre-escaped by [WorkDao.search]. */
-private const val LIKE_SEARCH_SQL = """
-    SELECT w.id AS workId, 'title' AS matchedIn
-    FROM work w
-    WHERE w.title LIKE '%' || :query || '%' ESCAPE '\'
-    UNION
-    SELECT w.id AS workId, 'circle' AS matchedIn
-    FROM work w JOIN circle c ON w.circleId = c.id
-    WHERE c.name LIKE '%' || :query || '%' ESCAPE '\'
-    UNION
-    SELECT w.id AS workId, 'tag' AS matchedIn
-    FROM work w JOIN work_tag wt ON w.id = wt.workId JOIN tag t ON t.id = wt.tagId
-    WHERE t.name LIKE '%' || :query || '%' ESCAPE '\'
-    UNION
-    SELECT w.id AS workId, 'va' AS matchedIn
-    FROM work w JOIN work_va wv ON w.id = wv.workId JOIN va v ON v.id = wv.vaId
-    WHERE v.name LIKE '%' || :query || '%' ESCAPE '\'
-    ORDER BY workId
-"""
 
 private const val SEARCH_LOG_TAG = "OneAsmrSearch"
 
@@ -334,10 +290,8 @@ interface WorkDao {
     /**
      * Task 13 sort + search composition, implemented as DAO-level query
      * parameters (order field + direction + keyword) — never in-memory
-     * filtering of a loaded list. The keyword (when non-null) restricts rows
-     * to the FTS5-trigram search hits (LIKE fallback when the FTS index is
-     * unavailable), UNIONed across the four dimensions exactly like
-     * [search]; the order is applied by the database. Task 15 adds the
+     * filtering of a loaded list. [WorkSearch] applies the selected scope
+     * and the same substring rules as [search]. Task 15 adds the
      * review-join [filter] predicate (progress state / rated-only) as a
      * third composition axis; the manual age-rating filter (未分级/全年龄/R15/R18)
      * rides the same axis over `w.ageRating` — all combine in one SQL
@@ -350,9 +304,7 @@ interface WorkDao {
      * - [WorkOrder.RANDOM] ignores [descending] and uses the seeded key from
      *   [seededRandomKey] — stable within a session for a fixed [randomSeed].
      *
-     * FTS MATCH can throw at load time on user-typed syntax (punctuation,
-     * operators); the returned source then degrades to the LIKE variant once,
-     * mirroring [search]'s degrade-on-exception contract.
+     * An FTS failure at load time retries the same scope with LIKE.
      */
     fun pagingSource(
         order: WorkOrder,
@@ -360,16 +312,16 @@ interface WorkDao {
         keyword: String?,
         randomSeed: Long,
         filter: WorkFilter? = null,
+        scope: WorkSearchScope = WorkSearchScope.ALL,
     ): PagingSource<Int, WorkListItem> {
-        val (sql, args) = buildLibrarySql(order, descending, keyword, randomSeed, filter)
-        val primary = pagingSourceRaw(SimpleSupportQuery(sql, args))
-        val degraded = if (keyword != null && FtsStatus.available) {
-            val (likeSql, likeArgs) = buildLibrarySql(order, descending, keyword, randomSeed, filter, forceLike = true)
-            pagingSourceRaw(SimpleSupportQuery(likeSql, likeArgs))
-        } else {
-            null
+        val search = keyword?.let { WorkSearch(it, scope) }
+        fun source(query: WorkSearchSql?): PagingSource<Int, WorkListItem> {
+            val (sql, args) = buildLibrarySql(order, descending, query, randomSeed, filter)
+            return pagingSourceRaw(SimpleSupportQuery(sql, args))
         }
-        return if (degraded == null) primary else DegradingPagingSource(primary, degraded)
+        val primary = source(search?.query())
+        if (search == null || !search.useFts) return primary
+        return DegradingPagingSource(primary, source(search.query(fts = false)))
     }
 
     @RawQuery
@@ -387,7 +339,7 @@ interface WorkDao {
         randomSeed: Long,
         filter: WorkFilter?,
     ): Int? {
-        val (sql, args) = buildLibrarySql(order, descending, keyword = null, randomSeed, filter)
+        val (sql, args) = buildLibrarySql(order, descending, search = null, randomSeed, filter)
         // A single-column result reads the row's first column, w.id.
         return workIdsRaw(SimpleSupportQuery(sql, args)).indexOf(workId).takeIf { it >= 0 }
     }
@@ -409,40 +361,23 @@ interface WorkDao {
     /**
      * Work-list SQL for the library and search pages: the Task 12 join shape
      * plus an optional search-hit restriction and the requested ordering.
-     * Returns (sql, bindArgs): the only bindable parameter is the keyword's
-     * `:query` (the search UNIONs already use that exact name), the order
-     * expression is inlined (enum-owned columns + a clamped numeric seed —
-     * never user input), and Room's LimitOffsetPagingSource appends its own
-     * `LIMIT ? OFFSET ?` positionally after it.
+     * Search bindings come before the optional filter and Room's LIMIT/OFFSET.
      */
     private fun buildLibrarySql(
         order: WorkOrder,
         descending: Boolean,
-        keyword: String?,
+        search: WorkSearchSql?,
         randomSeed: Long,
         filter: WorkFilter?,
-        forceLike: Boolean = false,
     ): Pair<String, List<Any?>> {
-        val searchSql = when {
-            keyword == null -> null
-            forceLike || !FtsStatus.available -> LIKE_SEARCH_SQL
-            else -> FTS_SEARCH_SQL
-        }
         val args = mutableListOf<Any?>()
-        val join = if (searchSql != null) {
-            // The LIKE variant is wildcard-sensitive: % and _ in the keyword
-            // must be escaped exactly like [search] does (escapeLike), so a
-            // literal "%" in the keyword cannot match every row — the FTS
-            // MATCH variant binds the raw query.
-            args += if (searchSql == LIKE_SEARCH_SQL && keyword != null) escapeLike(keyword) else keyword
-            " JOIN (SELECT DISTINCT workId FROM ($searchSql)) search_hits ON search_hits.workId = w.id"
+        val join = if (search != null) {
+            args.addAll(search.args)
+            " JOIN (SELECT DISTINCT workId FROM (${search.sql})) search_hits ON search_hits.workId = w.id"
         } else {
             ""
         }
-        // Task 15 review filter over the already-LEFT-JOINed `r` alias.
-        // `none` also matches review-less works (r.progress IS NULL).
-        // Bind order: :stateName lands textually AFTER the search
-        // subquery's :query, matching the args appended below.
+        // 'none' also matches review-less works (r.progress IS NULL).
         val whereClause = when (filter) {
             null -> ""
             WorkFilter.Rated -> " WHERE r.rating IS NOT NULL"
@@ -526,37 +461,27 @@ interface WorkDao {
     @RawQuery
     suspend fun searchRaw(query: SupportSQLiteQuery): List<WorkSearchHit>
 
-    /**
-     * Keyword search across work.title / circle.name / tag.name / va.name.
-     * Primary path: FTS5 trigram MATCH when [FtsStatus.available]; on any FTS
-     * failure (init never succeeded, or the query trips FTS5 syntax) it
-     * degrades to LIKE with a logcat marker. Blank input returns empty.
-     *
-     * Implemented via [androidx.room.RawQuery] because Room's compile-time
-     * verifier cannot resolve FTS5 virtual tables (they are created at
-     * runtime by [FtsCallback], not part of the exported schema).
-     */
-    suspend fun search(query: String): List<WorkSearchHit> {
-        val q = query.trim()
-        if (q.isEmpty()) return emptyList()
-        if (FtsStatus.available) {
-            return try {
-                searchRaw(SimpleSupportQuery(FTS_SEARCH_SQL, listOf(q)))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(SEARCH_LOG_TAG, "FTS MATCH failed (${e.message}); degrading to LIKE", e)
-                likeSearch(escapeLike(q))
-            }
+    /** 与分页搜索共用字段范围和匹配方式，每个作品的每个命中字段只返回一次。 */
+    suspend fun search(query: String, scope: WorkSearchScope = WorkSearchScope.ALL): List<WorkSearchHit> {
+        val term = query.trim()
+        if (term.isEmpty()) return emptyList()
+        val search = WorkSearch(term, scope)
+        suspend fun hits(query: WorkSearchSql): List<WorkSearchHit> = searchRaw(
+            SimpleSupportQuery(
+                "SELECT DISTINCT workId, matchedIn FROM (${query.sql}) ORDER BY workId, matchedIn",
+                query.args,
+            ),
+        )
+        if (!search.useFts) return hits(search.query())
+        return try {
+            hits(search.query())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(SEARCH_LOG_TAG, "FTS MATCH failed (${e.message}); degrading to LIKE", e)
+            hits(search.query(fts = false))
         }
-        return likeSearch(escapeLike(q))
     }
-
-    private suspend fun likeSearch(escaped: String): List<WorkSearchHit> =
-        searchRaw(SimpleSupportQuery(LIKE_SEARCH_SQL, listOf(escaped)))
-
-    private fun escapeLike(input: String): String =
-        input.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     @Query("SELECT w.* FROM work w WHERE w.circleId = :circleId ORDER BY w.id")
     suspend fun getWorksByCircle(circleId: String): List<Work>

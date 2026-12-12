@@ -4,14 +4,14 @@ package com.oneasmr.app.ui.library
  * Task 13 search-intent classification — pure JVM, unit-testable.
  *
  * Hit rules (plan): a full-string `(RJ|BJ|VJ)?\d{6,8}` is a CODE LOOKUP; any
- * other input is an FTS5 keyword search.
+ * other input is a keyword search. The DAO chooses between LIKE and FTS5.
  *
  * - With a prefix: one canonical code to probe ("RJ123456").
  * - Without a prefix (bare 6/8 digits): all three prefixes are probed, since
  *   the local DB key carries the prefix ("local:RJ123456").
  * - A 6-8 digit query that is NOT an RjCodeParser shape (e.g. 7 digits, or a
  *   bare-digit string with no matching work) is still classified DirectCode
- *   here; the lookup MISSES and the caller must fall back to FTS — that
+ *   here; the lookup misses and the caller falls back to scoped search. That
  *   fallback (never an empty page for a 7-digit input) lives in the
  *   ViewModel/DAO layer and is exercised by tests.
  */
@@ -24,7 +24,7 @@ object SearchIntentClassifier {
         /** Exact code lookup. [codes] are the canonical keys to probe, e.g. "RJ123456". */
         data class DirectCode(val codes: List<String>) : Intent
 
-        /** FTS keyword search over title/circle/tag/va. */
+        /** Keyword search, including short terms that use LIKE. */
         data class FtsQuery(val term: String) : Intent
     }
 

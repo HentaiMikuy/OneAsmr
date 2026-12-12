@@ -106,6 +106,7 @@ class SettingsViewModelTest {
             keyword: String?,
             randomSeed: Long,
             filter: com.oneasmr.app.data.local.WorkFilter?,
+            scope: com.oneasmr.app.data.local.WorkSearchScope,
         ): androidx.paging.PagingSource<Int, com.oneasmr.app.data.local.WorkListItem> =
             throw UnsupportedOperationException("not used by SettingsViewModel")
         override suspend fun getListItemById(id: String): com.oneasmr.app.data.local.WorkListItem? = null

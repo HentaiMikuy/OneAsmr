@@ -108,6 +108,7 @@ import com.oneasmr.app.data.local.WorkFilter
 import com.oneasmr.app.data.local.WorkListItem
 import com.oneasmr.app.data.local.WorkOrder
 import com.oneasmr.app.data.local.WorkPagingSourceFactory
+import com.oneasmr.app.data.local.WorkSearchScope
 import com.oneasmr.app.data.local.settings.LibraryViewMode
 import com.oneasmr.app.data.local.settings.SettingsStore
 import com.oneasmr.app.data.repository.BatchPhase
@@ -1462,7 +1463,10 @@ class LibraryViewModel @Inject constructor(
                 Pager(
                     config = PagingConfig(pageSize = PAGE_SIZE),
                     pagingSourceFactory = {
-                        pagingSourceFactory.create(order, descending, keyword = null, randomSeed = randomSeed, filter = filter)
+                        pagingSourceFactory.create(
+                            order, descending, keyword = null, randomSeed = randomSeed,
+                            filter = filter, scope = WorkSearchScope.ALL,
+                        )
                     },
                 ).flow
             }

@@ -114,6 +114,20 @@ class FtsTrigramProbeTest {
             assertTrue(substringHits.isNotEmpty())
             Log.i("OneAsmrFtsProbe", "trigram substring ok: query='おやす' hits=${substringHits.size}")
 
+            // 即使设备启用了 trigram，一两个字也要能命中，且切换字段不能带出标题。
+            val dao = db.workDao()
+            val workId = hits.single().workId
+            assertEquals(hits, dao.search("眠"))
+            assertEquals(hits, dao.search("音声", WorkSearchScope.TITLE))
+            assertTrue(dao.search("催眠音声", WorkSearchScope.VA).isEmpty())
+            db.vaDao().upsertAll(listOf(Va("va1", "おやすみ🌙", "oyasumi")))
+            db.workVaDao().insertAll(listOf(WorkVa(workId, "va1")))
+            val voiceHit = listOf(WorkSearchHit(workId, "va"))
+            assertEquals(voiceHit, dao.search("や", WorkSearchScope.VA))
+            assertEquals(voiceHit, dao.search("み🌙", WorkSearchScope.VA))
+            assertEquals(voiceHit, dao.search("おやす", WorkSearchScope.VA))
+            assertEquals(listOf(WorkSearchHit(workId, "code")), dao.search("999"))
+
             // repeated_interruptions: FTS tables and triggers live in the DB
             // file, so a "restart" (close + reopen, no onCreate callback) must
             // still serve trigram MATCH.
