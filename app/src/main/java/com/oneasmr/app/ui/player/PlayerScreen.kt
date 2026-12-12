@@ -41,11 +41,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Forward5
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.filled.Replay5
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -123,6 +125,7 @@ import com.oneasmr.app.data.scanner.TrackTreeBuilder
 import com.oneasmr.app.data.scanner.WorkPathResolver
 import com.oneasmr.app.domain.lyrics.LrcLyrics
 import com.oneasmr.app.domain.player.AudioRepeatMode
+import com.oneasmr.app.domain.player.AudioSkip
 import com.oneasmr.app.domain.player.PlayQueue
 import com.oneasmr.app.domain.player.PlaybackSpeed
 import com.oneasmr.app.domain.player.safeModeTitle
@@ -176,6 +179,7 @@ data class PlayerUiState(
     val workTitle: String = "",
     val trackTitle: String = "",
     val isPlaying: Boolean = false,
+    val canSeek: Boolean = false,
     val queueSize: Int = 0,
     /** 四档循环(顺序/列表循环/单曲循环/播完暂停);值来自 QueueStore 的合并状态。 */
     val repeatMode: AudioRepeatMode = AudioRepeatMode.OFF,
@@ -630,6 +634,19 @@ class PlayerViewModel @Inject constructor(
                 _uiState.update { it.copy(playbackState = playbackState) }
             }
 
+            override fun onAvailableCommandsChanged(availableCommands: Player.Commands) {
+                _uiState.update {
+                    it.copy(canSeek = availableCommands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
+                }
+            }
+
+            override fun onEvents(player: Player, events: Player.Events) {
+                // 跳转后立即同步进度和字幕高亮，不等下一次 500ms 轮询。
+                if (events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_TIMELINE_CHANGED)) {
+                    refreshProgress(player)
+                }
+            }
+
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 mediaItem?.mediaMetadata?.title?.toString()?.let { title ->
                     _uiState.update { it.copy(trackTitle = title, playbackFailed = null) }
@@ -668,15 +685,14 @@ class PlayerViewModel @Inject constructor(
         val c = controller ?: return
         val current = c.currentMediaItem
         val parts = current?.mediaId?.let(KeySpec::parseTrackKey)
-        _positionMs.value = c.currentPosition
-        _bufferedPositionMs.value = c.bufferedPosition
-        _durationMs.value = c.duration
+        refreshProgress(c)
         _uiState.update {
             it.copy(
                 loading = false,
                 workTitle = current?.mediaMetadata?.artist?.toString() ?: it.workTitle,
                 trackTitle = current?.mediaMetadata?.title?.toString() ?: it.trackTitle,
                 isPlaying = c.isPlaying,
+                canSeek = c.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM),
                 queueSize = c.mediaItemCount,
                 shuffleEnabled = c.shuffleModeEnabled,
                 speed = c.playbackParameters.speed,
@@ -688,6 +704,12 @@ class PlayerViewModel @Inject constructor(
         updateCensored()
     }
 
+    private fun refreshProgress(player: Player) {
+        _positionMs.value = player.currentPosition.coerceAtLeast(0L)
+        _bufferedPositionMs.value = player.bufferedPosition.coerceAtLeast(0L)
+        _durationMs.value = player.duration.coerceAtLeast(0L)
+    }
+
     /** 500ms position/buffer ticker — the media-session getters are
      *  main-thread affine; the ViewModel scope runs on Main.immediate.
      *  只写三个进度流，PlayerUiState 不参与，避免整页每 500ms 重组。 */
@@ -696,9 +718,7 @@ class PlayerViewModel @Inject constructor(
         tickerJob = viewModelScope.launch {
             while (isActive) {
                 val c = controller ?: break
-                _positionMs.value = c.currentPosition
-                _bufferedPositionMs.value = c.bufferedPosition
-                _durationMs.value = c.duration.coerceAtLeast(0L)
+                refreshProgress(c)
                 delay(POSITION_TICK_MS)
             }
         }
@@ -839,6 +859,14 @@ class PlayerViewModel @Inject constructor(
     fun seekTo(positionMs: Long) {
         val c = controller ?: return
         c.seekTo(c.currentMediaItemIndex, positionMs.coerceAtLeast(0L))
+    }
+
+    fun skip(direction: AudioSkip) {
+        val c = controller ?: return
+        if (c.mediaItemCount == 0 || !c.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) return
+        // 连点时以控制器的实时位置为准，不能从上次界面刷新的位置起算。
+        val target = direction.targetMs(c.currentPosition, c.duration) ?: return
+        c.seekTo(target)
     }
 
     // ------------------------------------------------------------------
@@ -1005,7 +1033,7 @@ private fun rememberPlayerCoverStore(): CoverStore {
 
 /**
  * Full player screen (plan Task 21): cover, track/work
- * titles, buffered progress bar + seek slider, prev/play/next, repeat /
+ * titles, buffered seek slider, ±5s buttons, prev/play/next, repeat /
  * shuffle / speed, sleep-timer picker (Task 19 presets), lyrics panel toggle
  * (Task 20 — entry hidden when the track has no .lrc) and the queue bottom
  * sheet (Task 18 reorder surface). Lock-screen styling is the MediaSession
@@ -1186,6 +1214,7 @@ fun PlayerScreen(
                     bufferedPositionMs = viewModel.bufferedPositionMs,
                     durationMs = viewModel.durationMs,
                     onSeek = viewModel::seekTo,
+                    onSkip = viewModel::skip,
                     onPrev = viewModel::prevTrack,
                     onTogglePlayPause = viewModel::togglePlayPause,
                     onNext = viewModel::nextTrack,
@@ -1308,6 +1337,7 @@ private fun PlayerContent(
     bufferedPositionMs: StateFlow<Long>,
     durationMs: StateFlow<Long>,
     onSeek: (Long) -> Unit,
+    onSkip: (AudioSkip) -> Unit,
     onPrev: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -1398,10 +1428,12 @@ private fun PlayerContent(
             bufferedPositionMs = bufferedPositionMs,
             durationMs = durationMs,
             isBuffering = state.isBuffering,
+            canSeek = state.queueSize > 0 && state.canSeek,
             onSeek = onSeek,
+            onSkip = onSkip,
         )
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(4.dp))
         // Transport row: shuffle/repeat flank prev/play/next; play-pause is
         // the 64dp primary FAB-style circle.
         val (playPauseInteractionSource, playPauseScale) = rememberPressScale(0.92f)
@@ -1554,7 +1586,9 @@ private fun SeekRow(
     bufferedPositionMs: StateFlow<Long>,
     durationMs: StateFlow<Long>,
     isBuffering: Boolean,
+    canSeek: Boolean,
     onSeek: (Long) -> Unit,
+    onSkip: (AudioSkip) -> Unit,
 ) {
     val positionMs by positionMs.collectAsStateWithLifecycle()
     val bufferedPositionMs by bufferedPositionMs.collectAsStateWithLifecycle()
@@ -1564,12 +1598,8 @@ private fun SeekRow(
     // track (see OneAsmrSeekBar), so the separate 2dp buffered bar above the
     // slider is gone — one crisp line instead of two stacked bars.
     var dragPosition by remember { mutableFloatStateOf(-1f) }
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        // Slider 保持 48dp 标准无障碍触控高度，轨道居中后下方留有约 22dp 空白；
-        // 轻微收拢时间行，使其在视觉上紧贴进度轨道而非偏向下方播放键。
-        verticalArrangement = Arrangement.spacedBy((-8).dp),
-    ) {
+    val canSkip = canSeek && durationMs > 0L && dragPosition < 0f
+    Column(Modifier.fillMaxWidth()) {
         OneAsmrSeekBar(
             value = if (dragPosition >= 0f) dragPosition else positionMs.toFloat(),
             onValueChange = { dragPosition = it },
@@ -1589,15 +1619,31 @@ private fun SeekRow(
                             "buffered=${(bufferedFraction * 100).toInt()}%"
                 },
         )
-        Row(Modifier.fillMaxWidth()) {
+        // 两侧时间等宽，切换到「缓冲中」时按钮仍保持居中，方便连续点击。
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 formatTime(positionMs),
+                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.weight(1f))
+            IconButton(
+                onClick = { onSkip(AudioSkip.BACKWARD) },
+                enabled = canSkip && positionMs > 0L,
+            ) {
+                Icon(Icons.Filled.Replay5, contentDescription = "快退 5 秒", modifier = Modifier.size(28.dp))
+            }
+            Spacer(Modifier.width(16.dp))
+            IconButton(
+                onClick = { onSkip(AudioSkip.FORWARD) },
+                enabled = canSkip && positionMs < durationMs,
+            ) {
+                Icon(Icons.Filled.Forward5, contentDescription = "快进 5 秒", modifier = Modifier.size(28.dp))
+            }
             Text(
                 if (isBuffering) "缓冲中…" else formatTime(durationMs),
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.End,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
