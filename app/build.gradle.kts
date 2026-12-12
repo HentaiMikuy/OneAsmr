@@ -31,8 +31,8 @@ android {
         applicationId = "com.oneasmr.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.2.8"
+        versionCode = 11
+        versionName = "0.2.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
