@@ -21,6 +21,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Named
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
 /**
  * Hilt wiring for Task 5 local persistence: the DataStore files (settings /
@@ -96,5 +97,9 @@ object OneAsmrSettingsModule {
         permissionStore: ScanRootPermissionStore,
         rootsStore: ScanRootsStore,
         displayNameResolver: RootDisplayNameResolver,
-    ): ScanRootRepository = ScanRootRepository(permissionStore, rootsStore, displayNameResolver)
+        settings: SettingsStore,
+    ): ScanRootRepository = ScanRootRepository(
+        permissionStore, rootsStore, displayNameResolver,
+        isBackupFolder = { uri -> settings.listeningBackup.first()?.treeUri == uri },
+    )
 }

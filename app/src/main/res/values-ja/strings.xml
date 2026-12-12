@@ -562,7 +562,34 @@
 
     <!-- Stats Screen -->
     <string name="listening_stats">視聴統計</string>
-    <string name="stats_privacy">再生中に自動で記録し、この端末にのみ保存します</string>
+    <string name="stats_privacy">再生中に自動記録し、選んだフォルダにバックアップできます。</string>
+
+    <!-- Listening history backup -->
+    <string name="backup_short">バックアップ</string>
+    <string name="backup_title">視聴履歴のバックアップ</string>
+    <string name="backup_keywords">視聴 統計 履歴 保存 バックアップ 復元 エクスポート インポート フォルダ JSON</string>
+    <string name="backup_summary">視聴履歴の自動保存とファイルからの復元</string>
+    <string name="backup_folder">保存先 · %1$s</string>
+    <string name="backup_latest">前回のバックアップ · %1$s\n%2$s</string>
+    <string name="backup_waiting">自動保存はオンです。視聴履歴ができるとファイルが作成されます。</string>
+    <string name="backup_info">端末の「ドキュメント」内に専用フォルダを作ることをおすすめします。一時停止時、曲の切り替え時、連続再生中は5分ごとに自動保存します。JSONファイルには作品名、曲名、視聴日時、再生時間が平文で含まれるため、保管場所にご注意ください。</string>
+    <string name="backup_now">今すぐバックアップ</string>
+    <string name="backup_choose">フォルダを選んで自動保存を開始</string>
+    <string name="backup_change">保存先を変更</string>
+    <string name="backup_disable">ファイルを残して自動保存をオフ</string>
+    <string name="backup_restore_hint">再インストール後は、元のフォルダから OneAsmr-listening-…json を選んで復元してください。復元後に自動保存を再設定できます。</string>
+    <string name="backup_restore">ファイルから復元</string>
+    <string name="backup_restore_title">視聴履歴を復元しますか？</string>
+    <string name="backup_preview">保存日時 · %1$s\n視聴履歴 · %2$s 件\n\n端末の履歴に統合します。重複した記録は再生時間が長いほうを残します。</string>
+    <string name="backup_merge">統合して復元</string>
+    <string name="backup_saved">最新の履歴が保存されています。</string>
+    <string name="backup_restored">復元が完了しました。%1$s 件を追加または更新しました。</string>
+    <string name="backup_disabled">自動保存をオフにしました。ファイルは元のフォルダに残っています。</string>
+    <string name="backup_disable_failed">自動保存をオフにできませんでした。もう一度お試しください。</string>
+    <string name="backup_write_failed">保存できませんでした。空き容量とアクセス権を確認するか、フォルダを選び直してください。</string>
+    <string name="backup_invalid">読み込めませんでした。破損していない OneAsmr の視聴履歴 JSON ファイル（32 MB 以下）を選んでください。</string>
+    <string name="backup_restore_failed">履歴を統合できませんでした。端末の記録は変更されていません。</string>
+
     <string name="stats_loading">視聴統計を読み込み中…</string>
     <string name="stats_empty">視聴履歴がありません</string>
     <string name="stats_empty_hint">作品やファイルを再生すると、視聴時間、再生回数、よく聴く作品がここに表示されます。</string>

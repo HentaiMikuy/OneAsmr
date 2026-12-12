@@ -28,6 +28,19 @@ class SettingsStoreTest {
     private fun file(name: String) = TestDataStoreFile(tmp.newFile("$name.preferences_pb"))
 
     @Test
+    fun `history backup is opt-in and remembers the last verified file across restarts`() = runTest {
+        val file = file("listening_backup")
+        val store = storeIn(file.open())
+        assertEquals(null, store.listeningBackup.first())
+        val destination = ListeningBackupTarget("content://tree", "我的备份", "content://file", "history.json", 123L)
+        store.setListeningBackup(destination)
+        val restarted = storeIn(file.restart())
+        assertEquals(destination, restarted.listeningBackup.first())
+        restarted.setListeningBackup(null)
+        assertEquals(null, storeIn(file.restart()).listeningBackup.first())
+    }
+
+    @Test
     fun `defaults are system theme zh-CN and 500MB cache cap`() = runTest {
         val store = storeIn(file("defaults").open())
         assertEquals(ThemeMode.SYSTEM, store.themeMode.first())

@@ -42,6 +42,7 @@ import com.oneasmr.app.data.local.WorkDao
 import com.oneasmr.app.data.local.settings.PersistedQueue
 import com.oneasmr.app.data.local.settings.QueueStore
 import com.oneasmr.app.data.local.settings.SettingsStore
+import com.oneasmr.app.data.stats.ListeningBackupRepository
 import com.oneasmr.app.domain.player.AudioRepeatMode
 import com.oneasmr.app.domain.player.FairDeckShuffle
 import com.oneasmr.app.domain.player.PlayQueueItem
@@ -113,6 +114,9 @@ class PlaybackService : MediaSessionService() {
 
     @Inject
     lateinit var listeningSessionDao: ListeningSessionDao
+
+    @Inject
+    lateinit var listeningBackup: ListeningBackupRepository
 
     @Inject
     lateinit var resumePositionResolver: ResumePositionResolver
@@ -191,6 +195,7 @@ class PlaybackService : MediaSessionService() {
         listeningStatsRecorder = ListeningStatsRecorder(
             dao = listeningSessionDao,
             scope = serviceScope,
+            onCheckpoint = listeningBackup::requestSave,
         ).apply { start(::listeningStatsSnapshot) }
         registerDebugSleepTimerHook()
         configureNotifications()
@@ -268,6 +273,7 @@ class PlaybackService : MediaSessionService() {
         sleepTimer.cancel()
         progressWriter.stop()
         listeningStatsRecorder.stop()
+        listeningBackup.requestSave()
         unregisterDebugSleepTimerHook()
         serviceScope.cancel()
         mediaSession?.run { release() }

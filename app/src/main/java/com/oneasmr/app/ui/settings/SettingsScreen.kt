@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Image
@@ -113,6 +114,7 @@ import com.oneasmr.app.data.repository.RootGrantStatus
 import com.oneasmr.app.data.repository.ScanRootEntry
 import com.oneasmr.app.data.repository.ScanRootRepository
 import com.oneasmr.app.navigation.LocalBottomClusterHeight
+import com.oneasmr.app.ui.stats.ListeningBackupDialog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -147,6 +149,7 @@ fun SettingsScreen(
     val appContext = LocalContext.current
     var language by remember(appContext) { mutableStateOf(AppLanguage.selection(appContext)) }
     var languagePickerVisible by remember { mutableStateOf(false) }
+    var backupVisible by rememberSaveable { mutableStateOf(false) }
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
     val launchAnimationEnabled by viewModel.launchAnimationEnabled.collectAsStateWithLifecycle()
@@ -510,6 +513,21 @@ fun SettingsScreen(
         },
 
         // ---- 存储与数据 ----
+        SettingsEntry(
+            SettingsSection.STORAGE,
+            strings.getString(R.string.backup_title),
+            strings.getString(R.string.backup_keywords),
+        ) { shape ->
+            SettingsItem(
+                icon = Icons.Outlined.FolderCopy,
+                title = strings.getString(R.string.backup_title),
+                subtitle = strings.getString(R.string.backup_summary),
+                shape = shape,
+                accent = SettingsAccent.Secondary,
+                onClick = { backupVisible = true },
+                trailing = { SettingsChevron() },
+            )
+        },
         SettingsEntry(
             SettingsSection.STORAGE,
             strings.getString(R.string.cover_cache),
@@ -914,6 +932,10 @@ fun SettingsScreen(
                 TextButton(onClick = { viewModel.cancelAsmrOneMirrorDialog() }) { Text(strings.getString(R.string.cancel)) }
             },
         )
+    }
+
+    if (backupVisible) {
+        ListeningBackupDialog(onDismiss = { backupVisible = false })
     }
 
     if (languagePickerVisible && activity != null) {

@@ -7,6 +7,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import kotlinx.serialization.Serializable
 
 /** Scrape status of a work's metadata (Task 9 writes OK/FAILED). */
 enum class ScrapeStatus { NOT_SCRAPED, OK, FAILED }
@@ -246,6 +247,7 @@ data class PlaybackState(
  * which lets statistics split continuous listening accurately across hour and
  * day boundaries even when a session crosses midnight.
  */
+@Serializable
 @Entity(
     tableName = "listening_session",
     indices = [Index("startedAt"), Index("workId")],

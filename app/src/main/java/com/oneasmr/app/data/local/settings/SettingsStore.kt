@@ -12,6 +12,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 
 /** Light/dark theme mode, persisted in [SettingsStore]. */
 enum class ThemeMode {
@@ -229,6 +230,19 @@ class SettingsStore @Inject constructor(
     val launchAnimationEnabled: Flow<Boolean> =
         dataStore.data.map { it[KEY_LAUNCH_ANIMATION_ENABLED] ?: true }
 
+    val listeningBackup: Flow<ListeningBackupTarget?> = dataStore.data.map { prefs ->
+        prefs[KEY_LISTENING_BACKUP]?.let { raw ->
+            runCatching { Json.decodeFromString<ListeningBackupTarget>(raw) }.getOrNull()
+        }
+    }
+
+    suspend fun setListeningBackup(target: ListeningBackupTarget?) {
+        dataStore.edit { prefs ->
+            if (target == null) prefs.remove(KEY_LISTENING_BACKUP)
+            else prefs[KEY_LISTENING_BACKUP] = Json.encodeToString(ListeningBackupTarget.serializer(), target)
+        }
+    }
+
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[KEY_THEME_MODE] = mode.name }
     }
@@ -338,6 +352,7 @@ class SettingsStore @Inject constructor(
         const val DEFAULT_ASMR_ONE_BASE_URL = "https://api.asmr.one"
 
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        private val KEY_LISTENING_BACKUP = stringPreferencesKey("listening_backup")
         private val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         private val KEY_SCRAPING_LANGUAGE = stringPreferencesKey("scraping_language")
         private val KEY_SCRAPER_BASE_URL_OVERRIDE = stringPreferencesKey("scraper_base_url_override")

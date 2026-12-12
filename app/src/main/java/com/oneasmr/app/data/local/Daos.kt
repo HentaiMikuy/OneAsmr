@@ -9,6 +9,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteProgram
@@ -777,6 +778,22 @@ interface ListeningSessionDao {
 
     @Query("SELECT * FROM listening_session ORDER BY startedAt DESC")
     suspend fun getAll(): List<ListeningSession>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(sessions: List<ListeningSession>)
+
+    /** A snapshot of an ongoing session may be shorter than the copy on this device. */
+    @Transaction
+    suspend fun mergeHistory(incoming: List<ListeningSession>): Int {
+        val existing = getAll().associateBy { it.id }
+        val changes = incoming.filter { row ->
+            val local = existing[row.id] ?: return@filter true
+            require(row.trackKey == local.trackKey && row.startedAt == local.startedAt)
+            row.durationMs > local.durationMs
+        }
+        if (changes.isNotEmpty()) upsertAll(changes)
+        return changes.size
+    }
 
     @Query("DELETE FROM listening_session")
     suspend fun clearAll()

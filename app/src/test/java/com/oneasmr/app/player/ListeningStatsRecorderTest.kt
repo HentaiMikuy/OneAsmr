@@ -20,6 +20,10 @@ class ListeningStatsRecorderTest {
             rows[session.id] = session
         }
 
+        override suspend fun upsertAll(sessions: List<ListeningSession>) {
+            sessions.forEach { upsert(it) }
+        }
+
         override fun observeAll(): Flow<List<ListeningSession>> = flowOf(sortedRows())
         override suspend fun getAll(): List<ListeningSession> = sortedRows()
         override suspend fun clearAll() = rows.clear()
@@ -31,7 +35,10 @@ class ListeningStatsRecorderTest {
     private val dao = FakeDao()
     private var nextId = 0
 
-    private fun TestScope.recorder(flushIntervalMs: Long = 15_000L): ListeningStatsRecorder =
+    private fun TestScope.recorder(
+        flushIntervalMs: Long = 15_000L,
+        onCheckpoint: () -> Unit = {},
+    ): ListeningStatsRecorder =
         ListeningStatsRecorder(
             dao = dao,
             scope = this,
@@ -39,6 +46,7 @@ class ListeningStatsRecorderTest {
             elapsedClock = { testScheduler.currentTime },
             flushIntervalMs = flushIntervalMs,
             idFactory = { "session-${++nextId}" },
+            onCheckpoint = onCheckpoint,
         )
 
     private fun playing(
@@ -51,6 +59,47 @@ class ListeningStatsRecorderTest {
         workTitle = workTitle,
         isPlaying = true,
     )
+
+    @Test
+    fun `backup requests follow committed playback without exporting every tick`() = runTest {
+        val recorded = mutableListOf<Long>()
+        val recorder = recorder { recorded += dao.rows.values.sumOf { it.durationMs } }
+        val first = playing()
+        recorder.update(first)
+        advanceTimeBy(15_000L)
+        recorder.update(first)
+        advanceTimeBy(15_000L)
+        recorder.update(first)
+        advanceTimeBy(270_000L)
+        recorder.update(first)
+        advanceTimeBy(1_000L)
+        val next = playing(key = "local:RJ123456:2")
+        recorder.update(next)
+        advanceTimeBy(3_000L)
+        recorder.update(next.copy(isPlaying = false))
+        assertEquals(listOf(15_000L, 300_000L, 301_000L, 304_000L), recorded)
+    }
+
+    @Test
+    fun `restoring twice preserves local rows and the longest version of an interval`() = runTest {
+        val recorder = recorder()
+        recorder.update(playing())
+        advanceTimeBy(5_000L)
+        recorder.update(playing().copy(isPlaying = false))
+        val local = dao.rows.values.single()
+        val shorter = local.copy(durationMs = 1_000L, endedAt = local.startedAt + 1_000L)
+        val other = local.copy(id = "another")
+        assertEquals(1, dao.mergeHistory(listOf(shorter, other)))
+        assertEquals(0, dao.mergeHistory(listOf(shorter, other)))
+        assertEquals(local, dao.rows[local.id])
+        val longer = local.copy(durationMs = 8_000L, endedAt = local.startedAt + 8_000L)
+        assertEquals(1, dao.mergeHistory(listOf(longer)))
+        assertEquals(longer, dao.rows[local.id])
+        assertEquals(other, dao.rows[other.id])
+        val conflict = local.copy(startedAt = 100L, endedAt = 5_100L)
+        assertTrue(runCatching { dao.mergeHistory(listOf(local.copy(id = "new"), conflict)) }.isFailure)
+        assertEquals(2, dao.rows.size)
+    }
 
     @Test
     fun `duration uses elapsed playing time and stops at pause`() = runTest {

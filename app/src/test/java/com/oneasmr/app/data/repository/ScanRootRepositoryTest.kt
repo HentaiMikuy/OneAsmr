@@ -141,6 +141,23 @@ class ScanRootRepositoryTest {
     }
 
     @Test
+    fun `removing a library root keeps the permission for an active backup folder`() = runTest {
+        val permissions = FakePermissionStore()
+        val repo = ScanRootRepository(
+            permissions,
+            ScanRootsStore(file("shared_backup").open()),
+            FakeResolver(),
+            scope = backgroundScope,
+            isBackupFolder = { it == TREE_URI_A },
+        )
+        repo.addRoot(TREE_URI_A, null)
+        repo.removeRoot(TREE_URI_A)
+        assertTrue(awaitSize(repo, 0).isEmpty())
+        assertTrue(TREE_URI_A in permissions.persisted)
+        assertTrue(permissions.released.isEmpty())
+    }
+
+    @Test
     fun `system-side revocation marks entry REVOKED and never drops it`() = runTest {
         val permissionStore = FakePermissionStore()
         val repo = buildRepo(file("revoke").open(), permissionStore, scope = backgroundScope)

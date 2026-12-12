@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.res.Configuration
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import com.oneasmr.app.data.stats.ListeningBackupRepository
 import com.oneasmr.app.data.update.UpdateCache
 import com.oneasmr.app.data.update.UpdateRepository
 import dagger.hilt.android.HiltAndroidApp
@@ -39,12 +40,16 @@ class OneAsmrApp : Application() {
     @Inject
     lateinit var updateCache: UpdateCache
 
+    @Inject
+    lateinit var listeningBackup: ListeningBackupRepository
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
         AppLanguage.initialize(this)
         SingletonImageLoader.setSafe { imageLoader }
+        appScope.launch { listeningBackup.monitor() }
         appScope.launch {
             updateCache.publish(updateRepository.checkForUpdate())
         }

@@ -562,7 +562,34 @@
 
     <!-- Stats Screen -->
     <string name="listening_stats">收听统计</string>
-    <string name="stats_privacy">播放后自动记录，统计数据仅保存在本机</string>
+    <string name="stats_privacy">播放时自动记录，可备份到自选文件夹</string>
+
+    <!-- Listening history backup -->
+    <string name="backup_short">备份</string>
+    <string name="backup_title">收听记录备份与恢复</string>
+    <string name="backup_keywords">收听 统计 历史 备份 恢复 导出 导入 文件夹 JSON</string>
+    <string name="backup_summary">自动备份收听统计，或从备份文件恢复</string>
+    <string name="backup_folder">备份文件夹 · %1$s</string>
+    <string name="backup_latest">上次备份 · %1$s\n%2$s</string>
+    <string name="backup_waiting">已开启自动备份。有收听记录后会生成文件。</string>
+    <string name="backup_info">建议选择手机「文档」下的专用文件夹。开启后，暂停、切换曲目和连续播放每满 5 分钟时会自动备份。JSON 文件以明文保存作品名、曲名、收听时间和时长，请妥善保管。</string>
+    <string name="backup_now">立即备份</string>
+    <string name="backup_choose">选择文件夹并开启自动备份</string>
+    <string name="backup_change">更换备份文件夹</string>
+    <string name="backup_disable">关闭自动备份并保留文件</string>
+    <string name="backup_restore_hint">重装后，选择原文件夹里的 OneAsmr-listening-…json 文件恢复记录。恢复后可重新开启自动备份。</string>
+    <string name="backup_restore">从备份文件恢复</string>
+    <string name="backup_restore_title">恢复收听记录？</string>
+    <string name="backup_preview">备份时间 · %1$s\n共 %2$s 条收听记录。\n\n将与本机记录合并，不会清空现有统计。重复记录只保留收听时长较长的一份。</string>
+    <string name="backup_merge">合并恢复</string>
+    <string name="backup_saved">备份已是最新。</string>
+    <string name="backup_restored">恢复完成，新增或更新了 %1$s 条记录。</string>
+    <string name="backup_disabled">已关闭自动备份，原文件仍保留在所选文件夹。</string>
+    <string name="backup_disable_failed">未能关闭自动备份，请重试。</string>
+    <string name="backup_write_failed">备份失败。请检查可用空间和文件夹权限，或重新选择文件夹。</string>
+    <string name="backup_invalid">无法读取备份。请选择完整的 OneAsmr 收听记录 JSON 文件（最大 32 MB）。</string>
+    <string name="backup_restore_failed">无法合并这份备份，本机记录未更改。</string>
+
     <string name="stats_loading">正在加载收听统计…</string>
     <string name="stats_empty">还没有收听记录</string>
     <string name="stats_empty_hint">开始播放作品或单档后，这里会自动统计收听时长、播放次数和常听内容。</string>

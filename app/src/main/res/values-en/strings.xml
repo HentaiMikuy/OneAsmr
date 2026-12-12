@@ -562,7 +562,34 @@
 
     <!-- Stats Screen -->
     <string name="listening_stats">Listening stats</string>
-    <string name="stats_privacy">Recorded automatically during playback and stored only on this device</string>
+    <string name="stats_privacy">Recorded during playback. Back up to a folder of your choice.</string>
+
+    <!-- Listening history backup -->
+    <string name="backup_short">Backup</string>
+    <string name="backup_title">Listening history backup</string>
+    <string name="backup_keywords">listening stats backup restore history export import folder JSON</string>
+    <string name="backup_summary">Save listening history automatically or restore it from a file.</string>
+    <string name="backup_folder">Backup folder · %1$s</string>
+    <string name="backup_latest">Last backup · %1$s\n%2$s</string>
+    <string name="backup_waiting">Automatic backup is on. A file will be created once you start listening.</string>
+    <string name="backup_info">Choose a folder in Documents on your phone. Backups update when you pause, change tracks or play for another 5 minutes. The JSON file contains titles, listening times and durations in plain text. Keep it private.</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_choose">Choose folder and enable backup</string>
+    <string name="backup_change">Change backup folder</string>
+    <string name="backup_disable">Turn off backup and keep file</string>
+    <string name="backup_restore_hint">After reinstalling, select the OneAsmr-listening-…json file in the original folder. You can enable automatic backup again after restoring.</string>
+    <string name="backup_restore">Restore from file</string>
+    <string name="backup_restore_title">Restore listening history?</string>
+    <string name="backup_preview">Saved %1$s\nListening sessions · %2$s\n\nSessions will be merged with your history. For duplicates, only the longer duration counts.</string>
+    <string name="backup_merge">Merge and restore</string>
+    <string name="backup_saved">Your backup is up to date.</string>
+    <string name="backup_restored">Restore complete. Sessions added or updated · %1$s</string>
+    <string name="backup_disabled">Automatic backup is off. Your file remains in the original folder.</string>
+    <string name="backup_disable_failed">Could not turn off automatic backup. Try again.</string>
+    <string name="backup_write_failed">Backup failed. Check storage space and folder permissions, or choose the folder again.</string>
+    <string name="backup_invalid">Could not read this backup. Choose a complete OneAsmr listening history JSON file up to 32 MB.</string>
+    <string name="backup_restore_failed">Could not merge this backup. Your history is unchanged.</string>
+
     <string name="stats_loading">Loading listening stats…</string>
     <string name="stats_empty">No listening history yet</string>
     <string name="stats_empty_hint">Start playing a work or file to see listening time, play counts and favorites here.</string>

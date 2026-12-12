@@ -144,8 +144,8 @@ class ScanRootsStore @Inject constructor(
  *   (app start, screen resume) and after each mutation. A root whose grant
  *   was revoked in system settings is kept and surfaced as
  *   [RootGrantStatus.REVOKED] — **never silently dropped**.
- * - [removeRoot] both removes the entry and calls
- *   `releasePersistableUriPermission` so the system-level grant is gone too.
+ * - [removeRoot] releases the grant unless an active listening history
+ *   backup still needs access to the same tree.
  * - No MANAGE_EXTERNAL_STORAGE is (or will ever be) requested; SAF persisted
  *   grants are the entire access mechanism.
  *
@@ -166,6 +166,7 @@ class ScanRootRepository @Inject constructor(
     private val rootsStore: ScanRootsStore,
     private val displayNameResolver: RootDisplayNameResolver,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val isBackupFolder: suspend (String) -> Boolean = { false },
 ) {
     /** Snapshot of the system's current persisted tree URIs, kept in sync by mutations + refresh. */
     private val persistedUris = MutableStateFlow(permissionStore.persistedTreeUris())
@@ -210,12 +211,12 @@ class ScanRootRepository @Inject constructor(
         return AddRootResult.OK
     }
 
-    /** Removes the root AND releases its system-level persistable permission. */
+    /** SAF grants are shared when the same folder is also a backup destination. */
     suspend fun removeRoot(treeUri: String) {
         rootsStore.setRoots(rootsStore.roots.first().filterNot { it.treeUri == treeUri })
-        permissionStore.releasePersistable(treeUri)
+        if (!isBackupFolder(treeUri)) permissionStore.releasePersistable(treeUri)
         persistedUris.value = permissionStore.persistedTreeUris()
-        Log.i(TAG, "removeRoot released persistable permission: $treeUri")
+        Log.i(TAG, "removeRoot: $treeUri")
         dumpPersistedPermissions("after removeRoot($treeUri)")
     }
 
