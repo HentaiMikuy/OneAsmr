@@ -1,19 +1,25 @@
 package com.oneasmr.app.ui.singles
 
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
+
 /** 排序字段与方向分开，切换字段时沿用原有的默认方向。 */
-enum class SinglesOrder(val label: String, val defaultDescending: Boolean) {
-    ADDED("加入时间", true),
-    TITLE("标题", false),
-    DURATION("时长", true),
+enum class SinglesOrder(private val labelRes: Int, val defaultDescending: Boolean) {
+    ADDED(R.string.added_date, true),
+    TITLE(R.string.title, false),
+    DURATION(R.string.duration, true),
     ;
+
+    val label: String get() = appString(labelRes)
 
     fun directionLabel(descending: Boolean): String {
         val detail = when (this) {
-            ADDED -> if (descending) "最近加入优先" else "最早加入优先"
-            TITLE -> if (descending) "标题倒序" else "标题正序"
-            DURATION -> if (descending) "从长到短" else "从短到长"
+            ADDED -> if (descending) appString(R.string.newest_first) else appString(R.string.oldest_first)
+            TITLE -> if (descending) appString(R.string.title_desc) else appString(R.string.title_asc)
+            DURATION -> if (descending) appString(R.string.longest_first) else appString(R.string.shortest_first)
         }
-        return "${if (descending) "降序" else "升序"}（$detail）"
+        val direction = if (descending) appString(R.string.descending) else appString(R.string.ascending)
+        return appString(R.string.sort_direction, direction, detail)
     }
 }
 

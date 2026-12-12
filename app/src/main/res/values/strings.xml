@@ -1,10 +1,681 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="zh">
     <string name="app_name">OneAsmr</string>
-
-    <!-- Player notification (plan Task 17). -->
     <string name="playback_channel_name">播放</string>
     <string name="player_action_sleep_timer">睡眠定时</string>
     <string name="player_action_progress">标记进度</string>
     <string name="player_action_progress_fmt">标记进度：%1$s</string>
+    <string name="app_language">界面语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="nav_stats">统计</string>
+    <string name="nav_library">作品库</string>
+    <string name="voice_actor_short">声优</string>
+    <string name="play_action">播放</string>
+    <string name="pause_action">暂停</string>
+    <string name="previous_track">上一曲</string>
+    <string name="next_track">下一曲</string>
+    <string name="fullscreen">全屏</string>
+    <string name="exit_fullscreen">退出全屏</string>
+    <string name="move_up">上移第 %1$s 项</string>
+    <string name="move_down">下移第 %1$s 项</string>
+    <string name="queue_remove">移除第 %1$s 项</string>
+    <string name="playback_position">播放进度 %1$s / %2$s</string>
+    <string name="swipe_distance">%1$s %2$s 秒 · %3$s</string>
+    <string name="playback_speed_value">播放倍速 %1$s 倍</string>
+    <string name="show_lyrics">显示歌词</string>
+    <string name="hide_lyrics">隐藏歌词</string>
+    <string name="lyrics">歌词</string>
+    <string name="sort_direction">%1$s（%2$s）</string>
+
+    <!-- Main Activity -->
+    <string name="nsfw_prompt">启用 NSFW 模式？</string>
+    <string name="nsfw_prompt_body">启用后完整显示全部作品的封面与曲名。不启用将进入安全模式：未分级、R15 与 R18 作品的封面与曲名会被隐藏，适合公共场合。</string>
+    <string name="enable">启用</string>
+    <string name="keep_off">不启用</string>
+    <string name="nsfw_active">当前处于 NSFW 模式</string>
+    <string name="nsfw_reminder">所有作品的封面与曲名都会完整显示。是否需要关闭 NSFW 模式，或切换为隐藏所有作品封面与曲名的绝对限制模式？</string>
+    <string name="restrict_all">切换为绝对限制</string>
+    <string name="disable_nsfw">关闭 NSFW 模式</string>
+    <string name="keep_mode">保持当前模式</string>
+
+    <!-- Single File Browser -->
+    <string name="favorites">收藏</string>
+
+    <!-- Entities -->
+    <string name="all_ages">全年龄</string>
+
+    <!-- Search Screen -->
+    <string name="voice_actor">声优</string>
+
+    <!-- Scrape Repository -->
+    <string name="missing_work">作品不在库中</string>
+    <string name="invalid_code">无法解析作品编号 %1$s</string>
+    <string name="scrape_failed">刮削失败</string>
+
+    <!-- Work Path Resolver -->
+    <string name="path_empty">作品路径为空（相对路径 \'%1$s\'）</string>
+    <string name="root_folder">根目录</string>
+    <string name="named_folder">目录 \'%1$s\'</string>
+    <string name="folder_unreadable">无法读取%1$s：%2$s</string>
+    <string name="folder_not_found">找不到目录 \'%1$s\'（相对路径 \'%2$s\'）</string>
+    <string name="path_unresolved">作品路径 \'%1$s\' 未解析</string>
+
+    <!-- Text Decoding -->
+    <string name="encoding_unknown">未知编码 %1$s</string>
+    <string name="encoding_mismatch">编码 %1$s 无法解码该文件（字节与编码不匹配）</string>
+
+    <!-- Text File Reader -->
+    <string name="file_open_error">无法打开文件 %1$s: %2$s</string>
+    <string name="file_no_stream">无法打开文件 %1$s（无内容流）</string>
+    <string name="file_read_error">读取文件失败 %1$s: %2$s</string>
+    <string name="file_truncated">\n\n[文件过大，仅显示前 %1$sMB]\n</string>
+
+    <!-- Update Downloader -->
+    <string name="download_manager_disabled">系统下载管理器不可用，请在系统设置中启用</string>
+    <string name="download_read_failed">无法读取系统下载任务，请重试</string>
+    <string name="download_https_required">更新下载地址必须使用 HTTPS</string>
+    <string name="download_install_hint">下载完成后可返回 OneAsmr 安装</string>
+    <string name="download_save_error">无法保存下载任务，请重试</string>
+    <string name="download_expired">下载记录已失效，请重新检查更新</string>
+    <string name="download_query_error">无法查询系统下载任务，请稍后重试</string>
+    <string name="download_removed">下载任务已被移除，请重新下载</string>
+    <string name="apk_removed">安装包已被清理，请重新下载</string>
+    <string name="apk_invalid">安装包校验失败，请重新下载</string>
+    <string name="download_waiting">等待系统开始下载</string>
+    <string name="download_wait_network">等待网络连接，恢复后将继续下载</string>
+    <string name="download_retrying">网络暂时异常，系统正在等待重试</string>
+    <string name="download_wait_wifi">等待 Wi-Fi 连接</string>
+    <string name="download_paused">系统已暂停下载，稍后自动重试</string>
+    <string name="download_temp_storage">下载存储空间暂不可用，请稍后重试</string>
+    <string name="apk_size_error">安装包大小不符，请重新下载</string>
+    <string name="apk_checksum_invalid">更新校验信息无效，请重新检查更新</string>
+    <string name="apk_checksum_error">安装包 SHA-256 校验失败，请重新下载</string>
+    <string name="download_no_space">存储空间不足，请释放空间后重试</string>
+    <string name="download_storage_error">下载存储空间不可用，请稍后重试</string>
+    <string name="download_resume_failed">系统无法继续此前的下载，请重新下载</string>
+    <string name="download_write_failed">安装包保存失败，请重新下载</string>
+    <string name="download_http_error">下载失败：HTTP %1$s，请重试</string>
+    <string name="download_error">系统下载失败（%1$s），请重试</string>
+
+    <!-- Update Repository -->
+    <string name="update_source_missing">未配置更新源</string>
+    <string name="update_rate_limit">更新服务器限流（HTTP %1$s），请稍后重试</string>
+    <string name="update_http_error">更新服务器响应异常（HTTP %1$s）</string>
+    <string name="network_retry">网络连接失败，请稍后重试</string>
+    <string name="update_parse_error">更新数据解析失败</string>
+    <string name="update_unknown_version">远端版本号格式无法识别（%1$s）</string>
+    <string name="update_missing_apk">最新版本未附带 APK 安装包</string>
+
+    <!-- Play Queue -->
+    <string name="masked_track">音频 %1$s</string>
+
+    <!-- Track Grouper -->
+    <string name="other_audio">其他音频</string>
+    <string name="video">视频</string>
+    <string name="images">图片</string>
+    <string name="text_files">文本</string>
+    <string name="bonus">特典</string>
+    <string name="other">其他</string>
+
+    <!-- Playback Service -->
+    <string name="sleep_active">睡眠 %1$s</string>
+    <string name="progress_none">无</string>
+    <string name="progress_marked">已标记</string>
+    <string name="progress_listening">收听中</string>
+    <string name="progress_finished">已听完</string>
+    <string name="progress_replaying">回听中</string>
+    <string name="progress_postponed">搁置</string>
+
+    <!-- Sleep Timer Controller -->
+    <string name="sleep_track_end">播完当前曲</string>
+
+    <!-- Browse Screen -->
+    <string name="circle">社团</string>
+    <string name="tag">标签</string>
+    <string name="category">维度</string>
+    <string name="browse_list">%1$s列表</string>
+    <string name="browse_empty">还没有%1$s数据</string>
+    <string name="load_error">加载失败：%1$s</string>
+    <string name="unknown_error">未知错误</string>
+    <string name="dimension_empty">该%1$s暂无作品</string>
+    <string name="back">返回</string>
+    <string name="work_count">%1$s 部作品</string>
+
+    <!-- Review Ui -->
+    <string name="progress_relistening">重听中</string>
+    <string name="star_count">%1$s 星</string>
+
+    <!-- Safe Mode -->
+    <string name="cover_blurred">封面已模糊</string>
+
+    <!-- Scan Summary Text -->
+    <string name="scan_result">新增 %1$s · 更新 %2$s · 失效 %3$s</string>
+    <string name="scan_result_warnings">%1$s · 警告 %2$s</string>
+
+    <!-- Work List Ui -->
+    <string name="missing">已失效</string>
+    <string name="remove">移除</string>
+    <string name="scrape_again">重新刮削</string>
+    <string name="retry">重试</string>
+    <string name="scrape">刮削</string>
+    <string name="not_scraped">未刮削</string>
+
+    <!-- Archive Case -->
+    <string name="untitled">暂无作品名</string>
+    <string name="open_details">打开作品详情</string>
+    <string name="pull_record">抽取档案</string>
+
+    <!-- Library Gallery -->
+    <string name="library_load_error">作品加载失败</string>
+    <string name="no_filtered_works">没有符合条件的作品</string>
+    <string name="archive_index">档案索引</string>
+    <string name="previous_record">上一张唱片</string>
+    <string name="next_record">下一张唱片</string>
+    <string name="swipe_records">左右滑动翻找</string>
+    <string name="open_work">打开作品</string>
+
+    <!-- Library Screen -->
+    <string name="library">作品库</string>
+    <string name="more_actions">更多操作</string>
+    <string name="my_reviews">我标记的作品</string>
+    <string name="browse_circles">浏览社团</string>
+    <string name="browse_tags">浏览标签</string>
+    <string name="browse_cast">浏览CV</string>
+    <string name="scrape_missing">批量刮削未刮削作品</string>
+    <string name="retry_failed_scrapes">批量重试刮削失败作品</string>
+    <string name="base_url">基础网址</string>
+    <string name="scrape_debug_url">刮削地址（调试）</string>
+    <string name="grid_view">网格视图</string>
+    <string name="list_view">列表视图</string>
+    <string name="archive_view">档案架</string>
+    <string name="scan">扫描</string>
+    <string name="last_scan">上次扫描：%1$s</string>
+    <string name="remove_work_title">移除作品？</string>
+    <string name="remove_work_body">将从作品库移除「%1$s」（含评分与进度记录），不会删除磁盘上的文件。</string>
+    <string name="cancel">取消</string>
+    <string name="replace_metadata_title">强制重新刮削？</string>
+    <string name="replace_metadata_body">「%1$s」已刮削过。重新刮削将覆盖现有元数据与封面。</string>
+    <string name="scrape_url_help">留空使用 DLsite 官方地址；模拟器上可指向 http://10.0.2.2:端口 以复用宿主代理。</string>
+    <string name="save">保存</string>
+    <string name="batch_progress">批量刮削中：%1$s · 成功 %2$s · 失败 %3$s · 剩余 %4$s</string>
+    <string name="batch_canceled">批量刮削已取消：已完成 %1$s 个（成功 %2$s，失败 %3$s）</string>
+    <string name="batch_complete">批量刮削完成：成功 %1$s，失败 %2$s</string>
+    <string name="close">关闭</string>
+    <string name="scanning_root">正在扫描：%1$s / %2$s</string>
+    <string name="root_placeholder">（根目录）</string>
+    <string name="works_found">已发现 %1$s 个作品</string>
+    <string name="warnings_suffix">" · 警告 %1$s"</string>
+    <string name="library_empty">作品库是空的</string>
+    <string name="library_empty_hint">添加一个根文件夹，OneAsmr 会扫描其中的 RJ 作品文件夹。</string>
+    <string name="add_root">添加根文件夹</string>
+    <string name="not_scanned">尚未扫描作品</string>
+    <string name="scan_ready">已授权根文件夹，开始扫描以发现作品。</string>
+    <string name="start_scan">开始扫描</string>
+    <string name="work_id">编号</string>
+    <string name="release_date">发售日期</string>
+    <string name="rating">评分</string>
+    <string name="sales">销量</string>
+    <string name="reviews_count">评论数</string>
+    <string name="price">价格</string>
+    <string name="average_price">均价</string>
+    <string name="title">标题</string>
+    <string name="random">随机</string>
+    <string name="sort">排序</string>
+    <string name="sort_desc_toggle">降序（点击改为升序）</string>
+    <string name="sort_asc_toggle">升序（点击改为降序）</string>
+    <string name="filter">筛选</string>
+    <string name="all">全部</string>
+    <string name="rated">已评分</string>
+    <string name="progress_filter">进度：%1$s</string>
+    <string name="age_filter">分级：%1$s</string>
+    <string name="unrated_age">未分级</string>
+
+    <!-- Scrape View Model -->
+    <string name="scrape_success">刮削成功：%1$s</string>
+    <string name="scrape_error">刮削失败：%1$s</string>
+    <string name="no_failed_scrapes">没有刮削失败的作品</string>
+    <string name="no_missing_scrapes">没有未刮削的作品</string>
+    <string name="network_error">网络错误</string>
+    <string name="work_not_found">作品不存在(404)</string>
+    <string name="access_denied">被反爬拦截(403)</string>
+    <string name="page_parse_error">页面解析失败</string>
+
+    <!-- Search Screen -->
+    <string name="search">搜索</string>
+    <string name="search_works">搜索作品</string>
+    <string name="enter_voice_actor">输入声优名</string>
+    <string name="search_field_hint">输入%1$s</string>
+    <string name="clear_input">清空</string>
+    <string name="code_match">编号直查命中</string>
+    <string name="no_search_results">没有找到与「%1$s」相关的作品</string>
+    <string name="search_other_term">试试其他关键词或作品编号。</string>
+    <string name="search_other_scope">试试其他关键词，或将搜索范围切换为「全部」。</string>
+    <string name="search_results">搜索结果（按当前排序）</string>
+    <string name="work_code">作品编号</string>
+    <string name="search_scope">搜索范围，%1$s</string>
+    <string name="selected">已选中</string>
+    <string name="search_hint">输入一个字就能搜索。点击左侧菜单，可按声优、标题、作品编号、社团或标签查找。</string>
+    <string name="recent_searches">最近搜索</string>
+    <string name="clear">清除</string>
+
+    <!-- Mini Player Bar -->
+    <string name="playback_stopped">播放失败：%1$s，已停止</string>
+
+    <!-- Playback Mode Controls -->
+    <string name="play_queue_once">播完列表</string>
+    <string name="loop_queue">列表循环</string>
+    <string name="loop_track">单曲循环</string>
+    <string name="pause_at_end">播完暂停</string>
+    <string name="play_queue_once_hint">自动播放下一曲，列表播完后停止</string>
+    <string name="loop_queue_hint">播完列表后，从头继续播放</string>
+    <string name="loop_track_hint">反复播放当前曲目</string>
+    <string name="pause_at_end_hint">当前曲目播完即暂停，不进入下一曲</string>
+    <string name="choose_play_mode">选择播放模式</string>
+    <string name="current_mode">当前模式</string>
+
+    <!-- Player Screen -->
+    <string name="playback_connection_error">无法连接播放服务: %1$s</string>
+    <string name="playback_start_failed">播放启动失败</string>
+    <string name="work_not_in_library">作品不在库中: %1$s</string>
+    <string name="work_folder_error">作品文件夹不可访问: %1$s</string>
+    <string name="no_audio_tracks">该作品没有可播放的音频</string>
+    <string name="playback">播放</string>
+    <string name="playback_error">播放失败：%1$s — 作品文件夹可能已被移动或删除，播放已停止。</string>
+    <string name="got_it">知道了</string>
+    <string name="playback_starting">正在启动播放…</string>
+    <string name="shuffle_on">随机开启</string>
+    <string name="shuffle_off">随机关闭</string>
+    <string name="disable_shuffle">关闭随机播放</string>
+    <string name="enable_shuffle">开启随机播放</string>
+    <string name="shuffle_enabled">随机播放：开</string>
+    <string name="shuffle_disabled">随机播放：关</string>
+    <string name="rewind_five">快退 5 秒</string>
+    <string name="forward_five">快进 5 秒</string>
+    <string name="buffering">缓冲中…</string>
+    <string name="loading_lyrics">正在加载歌词…</string>
+    <string name="sleep_timer">睡眠定时</string>
+    <string name="timer_remaining">定时中：%1$s</string>
+    <string name="cancel_timer">取消定时</string>
+    <string name="play_queue">播放队列（%1$s 首）</string>
+
+    <!-- Sleep Timer Presets -->
+    <string name="timer_minutes">%1$s 分钟</string>
+
+    <!-- Speed Picker Sheet -->
+    <string name="playback_speed">播放倍速</string>
+
+    <!-- Video Player Screen -->
+    <string name="unlock_first">已锁定，请先解锁</string>
+    <string name="speed_boost">3x 快进中</string>
+    <string name="play_in_order">顺序播放</string>
+    <string name="repeat_video">单集循环</string>
+    <string name="unlocked">已解锁</string>
+    <string name="video_locked">视频已锁定</string>
+    <string name="cannot_play">无法播放</string>
+    <string name="lock">锁定</string>
+    <string name="rewind_ten">快退 10 秒</string>
+    <string name="forward_ten">快进 10 秒</string>
+    <string name="playlist">播放列表</string>
+    <string name="brightness_level">亮度 %1$s%%</string>
+    <string name="volume_level">音量 %1$s%%</string>
+    <string name="fast_forward">快进</string>
+    <string name="rewind">快退</string>
+    <string name="swipe_seek">"滑动快进 / 快退  %1$s"</string>
+    <string name="video_missing">未找到视频文件</string>
+    <string name="files_library">单档库</string>
+
+    <!-- Review List Screen -->
+    <string name="no_reviews">还没有标记过作品</string>
+    <string name="no_reviews_hint">在作品详情页评分、设置收听进度或写下评语后，作品会出现在这里。</string>
+    <string name="unrated">未评分</string>
+
+    <!-- Scan Roots Screen -->
+    <string name="manage_folders">根文件夹管理</string>
+    <string name="folder_access_help">通过系统文件夹选择器授权 OneAsmr 读取。作品库按 RJ 文件夹收录作品;单文件库平铺收录散音视频(如 YouTube 下载)。授权仅用于读取,移除授权不会删除任何文件。</string>
+    <string name="folder_works">作品库（RJ 作品文件夹）</string>
+    <string name="folder_files">单文件库（散音视频文件）</string>
+    <string name="folder_mixed">混合库（作品 + 散音视频）</string>
+    <string name="no_folders">尚未添加根文件夹</string>
+    <string name="remove_folder_title">移除根文件夹？</string>
+    <string name="remove_folder_message">仅解除授权，不删除文件。将解除「%1$s」的读取授权并移出列表。</string>
+    <string name="scanning">正在扫描…</string>
+    <string name="scan_counts">已发现 %1$s 个作品 · 根文件夹 %2$s 个</string>
+    <string name="cancel_scan">取消扫描</string>
+    <string name="scan_library">扫描作品库</string>
+    <string name="add_folder_first">请先添加根文件夹</string>
+    <string name="current_folder_type">"●  %1$s（当前）"</string>
+    <string name="access_revoked">授权已失效</string>
+    <string name="access_granted">已授权</string>
+    <string name="remove_folder">移除 %1$s</string>
+    <string name="folder_revoked_help">系统设置中已撤销此文件夹的授权。请重新选择该文件夹以恢复访问，或移除本项。</string>
+    <string name="grant_again">重新授权</string>
+    <string name="single_files">单文件库</string>
+    <string name="mixed_library">混合库</string>
+
+    <!-- Settings Components -->
+    <string name="settings_search">搜索设置项</string>
+    <string name="settings_no_results">没有找到与「%1$s」相关的设置</string>
+
+    <!-- Settings Screen -->
+    <string name="installer_error">无法打开安装器：%1$s</string>
+    <string name="try_later">请稍后重试</string>
+    <string name="latest_version">已是最新版本（v%1$s）</string>
+    <string name="theme">主题模式</string>
+    <string name="theme_keywords">主题 深色 浅色 暗色 夜间 黑暗 跟随系统 dark light theme</string>
+    <string name="dynamic_color">动态取色</string>
+    <string name="dynamic_keywords">动态 取色 壁纸 配色 颜色 莫奈 monet material you</string>
+    <string name="dynamic_summary">使用系统壁纸配色</string>
+    <string name="requires_android_12">需要 Android 12 及以上</string>
+    <string name="launch_animation">启动动画</string>
+    <string name="launch_keywords">启动 动画 开屏 闪屏 冷启动 splash</string>
+    <string name="launch_summary">冷启动时播放品牌动画；关闭后直接进入主界面（下次启动生效）</string>
+    <string name="resume_playback">续播策略</string>
+    <string name="resume_keywords">续播 断点 记忆 进度 恢复 询问 自动 resume</string>
+    <string name="resume_summary" formatted="false">已听超过 95% 或不足 3% 的曲目从头播放，其余从记忆位置续播</string>
+    <string name="background_playback">视频后台续播</string>
+    <string name="background_keywords">视频 后台 锁屏 关屏 省电 音频 继续播放</string>
+    <string name="background_summary">关屏、切后台或退出视频页后继续播放（仅解码音频以省电）；关闭则离开时暂停</string>
+    <string name="folder_keywords">根文件夹 文件夹 目录 路径 授权 扫描 添加 folder</string>
+    <string name="folder_setup">尚未添加，点此授权音声文件夹</string>
+    <string name="folder_access_count">%1$s 个文件夹 · %2$s 个授权已失效</string>
+    <string name="folder_granted_count">%1$s 个文件夹已授权</string>
+    <string name="strict_mode">绝对限制</string>
+    <string name="strict_keywords">绝对限制 强制 安全模式 全年龄 分级 隐私 隐藏 模糊 封面 曲名 nsfw</string>
+    <string name="strict_summary">忽略年龄分级，所有作品的封面与曲名均按敏感内容处理；开启后 NSFW 模式失效且不可修改</string>
+    <string name="nsfw_mode">NSFW 模式</string>
+    <string name="nsfw_keywords">nsfw 安全模式 成人 r18 r15 分级 隐私 隐藏 封面 曲名</string>
+    <string name="nsfw_disabled">绝对限制已开启，NSFW 模式暂时失效；关闭绝对限制后恢复原设置</string>
+    <string name="nsfw_summary">关闭后进入安全模式：未分级/R15/R18 作品的封面与曲名将被隐藏</string>
+    <string name="metadata_language">刮削语言</string>
+    <string name="metadata_language_keywords">语言 中文 简体 日语 日本語 dlsite 元数据 language</string>
+    <string name="metadata_language_summary">从 DLsite 获取作品信息时使用的语言</string>
+    <string name="fallback_source">asmr.one 备用源</string>
+    <string name="fallback_keywords">asmr.one 备用 后备 补全 数据源 fallback</string>
+    <string name="fallback_summary">DLsite 刮削失败时使用 asmr.one 补全（仅 RJ 作品）</string>
+    <string name="mirror">asmr.one 镜像地址</string>
+    <string name="mirror_keywords">asmr.one 镜像 地址 域名 api 代理 mirror url</string>
+    <string name="default_value">默认</string>
+    <string name="batch_fetch">批量刮削</string>
+    <string name="batch_keywords">批量 刮削 未刮削 失败 状态 进度 入口</string>
+    <string name="batch_hint">在图书馆页右上角菜单中发起</string>
+    <string name="batch_none">无待刮削</string>
+    <string name="batch_counts">未刮削 %1$s\n失败 %2$s</string>
+    <string name="cover_cache">封面缓存</string>
+    <string name="cache_keywords">封面 缓存 占用 空间 上限 容量 大小 cache</string>
+    <string name="calculating">计算中…</string>
+    <string name="cache_usage">已用 %1$s / 上限 %2$s MB</string>
+    <string name="refresh_usage">刷新占用</string>
+    <string name="cache_limit">缓存上限</string>
+    <string name="cache_summary">超过上限时按最近使用顺序自动清理最早的文件（始终保留至少一个）</string>
+    <string name="clear_cache">清除封面缓存</string>
+    <string name="clear_cache_keywords">清除 删除 清理 封面 缓存 释放 空间</string>
+    <string name="clearing">清除中…</string>
+    <string name="clear_cache_summary">删除全部封面文件，作品数据、评分与评语不受影响</string>
+    <string name="clear_positions">清除播放进度</string>
+    <string name="clear_positions_keywords">清除 删除 重置 播放 进度 记忆 位置 数据</string>
+    <string name="clear_positions_summary">删除所有曲目的记忆播放位置（不影响评分与评语）</string>
+    <string name="version">版本</string>
+    <string name="version_keywords">版本 版本号 oneasmr version</string>
+    <string name="check_updates">检查更新</string>
+    <string name="updates_keywords">检查 更新 升级 新版本 下载 安装 github release</string>
+    <string name="licenses">开源许可</string>
+    <string name="licenses_keywords">开源 许可 协议 授权 第三方 license</string>
+    <string name="settings">设置</string>
+    <string name="version_available">发现新版本 v%1$s</string>
+    <string name="current_version_hint">当前 v%1$s，点击查看更新日志</string>
+    <string name="update">更新</string>
+    <string name="update_ready">新版本已就绪</string>
+    <string name="version_downloaded">v%1$s 安装包已下载完成</string>
+    <string name="install">安装</string>
+    <string name="confirm_clear_cache">清除封面缓存？</string>
+    <string name="confirm_clear_cache_body">将删除 covers/ 目录下的全部封面文件。作品数据、评分与评语不受影响。</string>
+    <string name="space_to_free">（释放约 %1$s）</string>
+    <string name="confirm_clear_positions">清除播放进度？</string>
+    <string name="confirm_clear_positions_body">将删除所有曲目的记忆播放位置，下次播放从头开始。评分与评语保留。此操作不可撤销。</string>
+    <string name="version_change">当前 v%1$s → v%2$s</string>
+    <string name="release_notes">更新日志：\n</string>
+    <string name="no_release_notes">（无说明）</string>
+    <string name="download_now">立即下载</string>
+    <string name="later">以后再说</string>
+    <string name="downloading_version">正在下载 v%1$s</string>
+    <string name="bytes_downloaded">已下载 %1$s</string>
+    <string name="continue_background">后台继续</string>
+    <string name="download_complete">下载完成</string>
+    <string name="install_version">新版本 v%1$s 已就绪，是否现在安装？</string>
+    <string name="install_permission_hint">无法打开安装权限设置，请在系统设置中授权</string>
+    <string name="install_later">稍后安装</string>
+    <string name="update_failed">更新失败</string>
+    <string name="mirror_url">镜像地址</string>
+    <string name="ok">确定</string>
+    <string name="appearance">外观</string>
+    <string name="media_library">媒体库</string>
+    <string name="storage_data">存储与数据</string>
+    <string name="storage">存储</string>
+    <string name="about">关于</string>
+    <string name="reduce_cache">减少 %1$s MB</string>
+    <string name="increase_cache">增加 %1$s MB</string>
+    <string name="system_default">跟随系统</string>
+    <string name="light_theme">浅色</string>
+    <string name="dark_theme">深色</string>
+    <string name="resume_auto">自动续播</string>
+    <string name="resume_ask">总是询问</string>
+    <string name="simplified_chinese">简体中文</string>
+    <string name="japanese">日本語</string>
+    <string name="update_source">通过 GitHub Releases 获取最新版本</string>
+    <string name="restoring_download">正在恢复下载状态…</string>
+    <string name="checking_updates">正在检查…</string>
+    <string name="update_available">发现新版本 v%1$s%2$s</string>
+    <string name="downloading_progress">正在下载 v%1$s…</string>
+    <string name="apk_ready">v%1$s 安装包已就绪</string>
+    <string name="check">检查</string>
+    <string name="up_to_date">已是最新</string>
+    <string name="download">去下载</string>
+    <string name="downloading">下载中</string>
+    <string name="charset_license">juniversalchardet — MPL-1.1 / GPL / LGPL 三许可</string>
+    <string name="interop_credit">kikoeru-express（GPL-3.0）— 本项目仅沿用其目录与命名惯例以保持互通，不复制其代码</string>
+
+    <!-- Update View Model -->
+    <string name="download_start_error">无法启动系统下载，请重试</string>
+
+    <!-- Collection Screen -->
+    <string name="file_count">%1$s 个文件</string>
+    <string name="collection_actions">收藏夹操作</string>
+    <string name="rename">重命名</string>
+    <string name="delete_collection">删除收藏夹</string>
+    <string name="collection_empty">这个收藏夹还是空的</string>
+    <string name="collection_hint">在单档列表里用爱心或「加入收藏夹…」把文件收进来。</string>
+    <string name="remove_from_collection">从本夹移除</string>
+    <string name="rename_collection">重命名收藏夹</string>
+    <string name="name">名称</string>
+    <string name="delete_collection_title">删除收藏夹？</string>
+    <string name="delete_collection_message">仅删除「%1$s」这个夹子,夹内文件仍留在单档库。</string>
+    <string name="delete">删除</string>
+
+    <!-- Single File Browser -->
+    <string name="card_view">卡片视图</string>
+    <string name="long_press_hint">长按卡片查看更多操作</string>
+    <string name="audio">音频</string>
+    <string name="deselect">取消选择</string>
+    <string name="select_file">选择文件</string>
+    <string name="file_missing">文件已失效</string>
+    <string name="play_kind">播放%1$s</string>
+    <string name="add_to_favorites">加入收藏</string>
+    <string name="unfavorite">取消收藏</string>
+
+    <!-- Singles Screen -->
+    <string name="exit_selection">退出多选</string>
+    <string name="selection_count">已选 %1$s 项</string>
+    <string name="selection_hint">点击文件选择或取消</string>
+    <string name="deselect_all">取消全选</string>
+    <string name="select_all">全选</string>
+    <string name="batch_add_collection">批量加入收藏夹</string>
+    <string name="files">单档</string>
+    <string name="multi_select">多选</string>
+    <string name="sort_current">排序：%1$s，%2$s</string>
+    <string name="descending">降序</string>
+    <string name="ascending">升序</string>
+    <string name="remove_missing">移除所有失效条目</string>
+    <string name="add_collection_menu">加入收藏夹…</string>
+    <string name="fetch_online">在线补全信息</string>
+    <string name="link_video_menu">关联视频链接…</string>
+    <string name="remove_from_library">从库中移除</string>
+    <string name="collections">收藏夹</string>
+    <string name="new_collection">新建收藏夹</string>
+    <string name="all_files">全部文件</string>
+    <string name="remove_file_title">移除该条目？</string>
+    <string name="remove_file_message">仅从单档库移除「%1$s」及其收藏记录，不删除磁盘文件。</string>
+    <string name="link_video">关联视频链接</string>
+    <string name="link_video_hint">该文件名里没有视频 ID,无法自动补全。粘贴原视频链接(或 11 位视频 ID)即可关联并在线补全标题/频道/封面。</string>
+    <string name="link_and_fetch">关联并补全</string>
+    <string name="files_empty">单文件库为空</string>
+    <string name="files_no_folder">尚未添加单文件库</string>
+    <string name="files_scan_hint">在根文件夹管理中重新扫描,或向已授权的单文件库目录放入音视频文件。</string>
+    <string name="files_add_hint">把 YouTube 等流媒体下载的散音视频文件夹添加为「单文件库」根目录,即可在这里管理与收藏。</string>
+    <string name="open_folders">打开根文件夹管理</string>
+    <string name="collection_count">%1$s 个</string>
+    <string name="create">创建</string>
+    <string name="add_to_collection">加入收藏夹</string>
+    <string name="done">完成</string>
+    <string name="batch_membership_hint">将 %1$s 个文件加入所选收藏夹，已有条目不会重复添加。</string>
+    <string name="add">添加</string>
+
+    <!-- Singles Sort -->
+    <string name="added_date">加入时间</string>
+    <string name="duration">时长</string>
+    <string name="newest_first">最近加入优先</string>
+    <string name="oldest_first">最早加入优先</string>
+    <string name="title_desc">标题倒序</string>
+    <string name="title_asc">标题正序</string>
+    <string name="longest_first">从长到短</string>
+    <string name="shortest_first">从短到长</string>
+
+    <!-- Singles View Model -->
+    <string name="files_added">已将 %1$s 个文件加入所选收藏夹</string>
+    <string name="no_missing_files">没有失效条目</string>
+    <string name="missing_removed">已移除 %1$s 个失效条目</string>
+    <string name="file_enriched">已补全标题/频道/封面</string>
+    <string name="video_id_missing">该文件没有视频 ID,请先关联视频链接</string>
+    <string name="file_enrich_failed">补全失败:视频不存在或网络异常,可重试</string>
+    <string name="video_link_invalid">无法识别视频链接,请粘贴完整的 YouTube 链接或 11 位视频 ID</string>
+    <string name="file_linked">已关联并补全</string>
+    <string name="file_linked_partial">已关联,但补全失败(视频不存在或网络异常),可重试</string>
+
+    <!-- Stats Screen -->
+    <string name="listening_stats">收听统计</string>
+    <string name="stats_privacy">播放后自动记录，统计数据仅保存在本机</string>
+    <string name="stats_loading">正在加载收听统计…</string>
+    <string name="stats_empty">还没有收听记录</string>
+    <string name="stats_empty_hint">开始播放作品或单档后，这里会自动统计收听时长、播放次数和常听内容。</string>
+    <string name="stats_rule">统计口径：仅计算本机实际播放，暂停和缓冲不计时长；播放次数按连续播放区间计数，单曲循环不重复计次。历史从本功能启用后开始记录。</string>
+    <string name="all_time">有记录以来</string>
+    <string name="listening_time">总收听时长</string>
+    <string name="today_time">今天 %1$s</string>
+    <string name="play_count">播放次数</string>
+    <string name="plays_value">%1$s 次</string>
+    <string name="week_time">最近 7 天 %1$s</string>
+    <string name="works_played">收听作品数</string>
+    <string name="works_value">%1$s 部</string>
+    <string name="active_days">活跃 %1$s 天</string>
+    <string name="last_week">最近 7 天</string>
+    <string name="daily_trend">每日收听趋势 · 共 %1$s</string>
+    <string name="daily_empty">暂无每日收听记录</string>
+    <string name="today">今天</string>
+    <string name="listening_hours">收听时段</string>
+    <string name="listening_hours_hint">各时段占有记录以来收听时长的比例</string>
+    <string name="hour_range">%1$s–%2$s 时</string>
+    <string name="top_works">常听作品</string>
+    <string name="top_works_hint">按实际播放时长排序 · 前 5 名</string>
+    <string name="top_works_empty">暂无作品排行</string>
+    <string name="untitled_work">未命名作品</string>
+    <string name="time_and_plays">%1$s · 播放 %2$s 次</string>
+    <string name="recent_plays">最近收听</string>
+    <string name="recent_plays_hint">最近 5 条记录 · 本地时间</string>
+    <string name="recent_plays_empty">暂无最近收听记录</string>
+    <string name="unknown_work">未知作品</string>
+    <string name="untitled_track">未命名音轨</string>
+    <string name="recent_duration">%1$s · 收听 %2$s</string>
+    <string name="duration_zero">0秒</string>
+    <string name="duration_under_second">不足1秒</string>
+    <string name="duration_hours_minutes">%1$s小时%2$s分钟</string>
+    <string name="duration_hours">%1$s小时</string>
+    <string name="duration_minutes_seconds">%1$s分钟%2$s秒</string>
+    <string name="duration_minutes">%1$s分钟</string>
+    <string name="duration_seconds">%1$s秒</string>
+    <string name="duration_short_hm">%1$s时%2$s分</string>
+    <string name="duration_short_h">%1$s时</string>
+    <string name="duration_short_m">%1$s分</string>
+    <string name="monday">周一</string>
+    <string name="tuesday">周二</string>
+    <string name="wednesday">周三</string>
+    <string name="thursday">周四</string>
+    <string name="friday">周五</string>
+    <string name="saturday">周六</string>
+    <string name="sunday">周日</string>
+    <string name="yesterday_time">昨天 %1$s</string>
+    <string name="date_time_pattern">M月d日 HH:mm</string>
+    <string name="full_date_time_pattern">yyyy年M月d日 HH:mm</string>
+
+    <!-- Image File Screen -->
+    <string name="image_viewer">图片查看器</string>
+
+    <!-- Review Editor Section -->
+    <string name="rating_progress">评分与进度</string>
+    <string name="clear_bookmark">清除标记</string>
+    <string name="clear_rating">清除评分</string>
+    <string name="review_note">评语</string>
+    <string name="updated_time">更新于 %1$s</string>
+    <string name="save_note">保存评语</string>
+
+    <!-- Text File Screen -->
+    <string name="text_viewer">文本查看器</string>
+    <string name="detect_encoding">正在读取并探测编码…</string>
+    <string name="current_encoding">编码：%1$s</string>
+    <string name="unknown">未知</string>
+    <string name="auto_detect">自动探测</string>
+    <string name="choose_encoding">选择编码</string>
+    <string name="encoding_uncertain">无法可靠识别文件编码</string>
+    <string name="encoding_hint">请选择一种编码（可选择后重新自动探测）：</string>
+    <string name="detect_again">重新自动探测</string>
+
+    <!-- Text File View Model -->
+    <string name="cannot_read_file">无法读取文件</string>
+    <string name="encoding_pick_manual">无法自动识别文件编码，请手动选择（不会直接显示乱码）</string>
+    <string name="encoding_detect_failed">自动识别为 %1$s，但解码校验失败，请手动选择编码</string>
+    <string name="encoding_check_failed">自动识别为 %1$s，但内容校验失败，请手动选择编码</string>
+    <string name="encoding_choose_other">编码 %1$s 无法解码该文件，请换一种</string>
+    <string name="encoding_garbled">编码 %1$s 解码结果与文件内容不符，可能仍有乱码，请换一种</string>
+
+    <!-- Work Detail Screen -->
+    <string name="this_work">该作品</string>
+    <string name="work_missing">该作品不在作品库中</string>
+    <string name="work_folder_missing">作品文件夹未找到</string>
+    <string name="work_folder_inaccessible">作品文件夹不可访问</string>
+    <string name="work_removed_hint">可能已从库中移除。</string>
+    <string name="work_folder_missing_hint">该作品文件夹在最近一次扫描中未找到，可能已被移动、重命名或删除。你的评分与播放记录仍会保留。</string>
+    <string name="rescanning">正在重新扫描…</string>
+    <string name="rescan_work">重新扫描此作品</string>
+    <string name="loading_tracks">正在读取音轨…</string>
+    <string name="fetching_metadata">刮削中…</string>
+    <string name="series">系列：%1$s</string>
+    <string name="scrape_retry_hint">刮削失败，可在菜单中重试</string>
+    <string name="scrape_menu_hint">未刮削，可从右上角菜单刮削元数据</string>
+    <string name="downloads">DL数</string>
+    <string name="ratings_count">评价数</string>
+    <string name="age_rating">年龄分级</string>
+    <string name="collapse">收起</string>
+    <string name="show_all">展开全部（%1$s）</string>
+    <string name="tracks">音轨</string>
+    <string name="grouped">分组</string>
+    <string name="tree_view">树状</string>
+    <string name="collapse_folder">折叠</string>
+    <string name="expand_folder">展开</string>
+    <string name="played_percent">已播 %1$s%%</string>
+
+    <!-- Work Detail View Model -->
+    <string name="no_authorized_folders">没有已授权的根文件夹，请先在设置中添加</string>
+    <string name="work_found">已重新找到该作品并刷新</string>
+    <string name="location_unchanged">作品位置未变化</string>
+    <string name="work_marked_missing">未找到该作品文件夹，已标记为失效</string>
+    <string name="rescan_failed">重扫失败：%1$s</string>
+    <string name="work_folder_read_failed">读取作品文件夹失败</string>
 </resources>

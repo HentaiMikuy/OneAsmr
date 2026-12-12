@@ -23,16 +23,8 @@ import java.util.EnumMap
  * 某 kikoeru 分支曾把全部文件拍平导致多结局作品被剧透，分组视图默认
  * 只展示选中组，其余组折叠在筹码后面。
  */
-enum class TrackGroup(val label: String) {
-    WAV("WAV"),
-    MP3("MP3"),
-    FLAC("FLAC"),
-    OTHER_AUDIO("其他音频"),
-    VIDEO("视频"),
-    IMAGE("图片"),
-    TEXT("文本"),
-    BONUS("特典"),
-    OTHER("其他"),
+enum class TrackGroup {
+    WAV, MP3, FLAC, OTHER_AUDIO, VIDEO, IMAGE, TEXT, BONUS, OTHER,
     ;
 
     /** 音频组集合：分组视图默认选中第一个音频组。 */

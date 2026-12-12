@@ -3,6 +3,8 @@ package com.oneasmr.app.ui.singles
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.Collection
 import com.oneasmr.app.data.local.CollectionDao
 import com.oneasmr.app.data.local.CollectionItem
@@ -178,7 +180,7 @@ class SinglesViewModel @Inject constructor(
             // 不能用 RoomDatabase.withTransaction：BundledSQLiteDriver 没有
             // SupportSQLiteOpenHelper。单次批量 DAO 写由驱动原生事务提交。
             collectionDao.addItems(items)
-            message.value = "已将 ${fileIds.size} 个文件加入所选收藏夹"
+            message.value = appString(R.string.files_added, fileIds.size)
         }
     }
 
@@ -214,7 +216,7 @@ class SinglesViewModel @Inject constructor(
         viewModelScope.launch {
             val missing = singleFileDao.getAll().filter { it.missing }
             missing.forEach { removeSingleFile(db, thumbStore, it.id) }
-            message.value = if (missing.isEmpty()) "没有失效条目" else "已移除 ${missing.size} 个失效条目"
+            message.value = if (missing.isEmpty()) appString(R.string.no_missing_files) else appString(R.string.missing_removed, missing.size)
         }
     }
 
@@ -222,9 +224,9 @@ class SinglesViewModel @Inject constructor(
     fun enrich(fileId: Long) {
         viewModelScope.launch {
             message.value = when (enricher.enrich(fileId)) {
-                EnrichOutcome.OK -> "已补全标题/频道/封面"
-                EnrichOutcome.NO_VIDEO_ID -> "该文件没有视频 ID,请先关联视频链接"
-                EnrichOutcome.NOT_FOUND -> "补全失败:视频不存在或网络异常,可重试"
+                EnrichOutcome.OK -> appString(R.string.file_enriched)
+                EnrichOutcome.NO_VIDEO_ID -> appString(R.string.video_id_missing)
+                EnrichOutcome.NOT_FOUND -> appString(R.string.file_enrich_failed)
                 EnrichOutcome.ALREADY_RUNNING -> null
             }
         }
@@ -237,13 +239,13 @@ class SinglesViewModel @Inject constructor(
     fun bindLink(fileId: Long, input: String) {
         val videoId = YouTubeLinkParser.extractId(input)
         if (videoId == null) {
-            message.value = "无法识别视频链接,请粘贴完整的 YouTube 链接或 11 位视频 ID"
+            message.value = appString(R.string.video_link_invalid)
             return
         }
         viewModelScope.launch {
             message.value = when (enricher.bindAndEnrich(fileId, videoId)) {
-                EnrichOutcome.OK -> "已关联并补全"
-                EnrichOutcome.NOT_FOUND -> "已关联,但补全失败(视频不存在或网络异常),可重试"
+                EnrichOutcome.OK -> appString(R.string.file_linked)
+                EnrichOutcome.NOT_FOUND -> appString(R.string.file_linked_partial)
                 EnrichOutcome.NO_VIDEO_ID, EnrichOutcome.ALREADY_RUNNING -> null
             }
         }

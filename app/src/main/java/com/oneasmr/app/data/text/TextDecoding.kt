@@ -1,5 +1,7 @@
 package com.oneasmr.app.data.text
 
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -97,7 +99,7 @@ object TextDecoding {
         val charset = try {
             Charset.forName(name)
         } catch (e: Exception) {
-            throw DecodeFailure("未知编码 $name", e)
+            throw DecodeFailure(appString(R.string.encoding_unknown, name) { "未知编码 $name" }, e)
         }
         val text = try {
             charset.newDecoder()
@@ -106,7 +108,7 @@ object TextDecoding {
                 .decode(ByteBuffer.wrap(bytes))
                 .toString()
         } catch (e: Exception) {
-            throw DecodeFailure("编码 $name 无法解码该文件（字节与编码不匹配）", e)
+            throw DecodeFailure(appString(R.string.encoding_mismatch, name) { "编码 $name 无法解码该文件（字节与编码不匹配）" }, e)
         }
         return if (text.startsWith("\uFEFF")) text.substring(1) else text
     }

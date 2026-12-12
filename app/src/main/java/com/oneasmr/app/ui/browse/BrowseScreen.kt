@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -37,6 +38,8 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.CircleDao
 import com.oneasmr.app.data.local.DimensionListItem
 import com.oneasmr.app.data.local.DimensionWorksPagingSourceFactory
@@ -64,10 +67,10 @@ object BrowseDimensions {
     const val VA = "va"
 
     fun label(dimension: String): String = when (dimension) {
-        CIRCLE -> "社团"
-        TAG -> "标签"
-        VA -> "CV"
-        else -> "维度"
+        CIRCLE -> appString(R.string.circle)
+        TAG -> appString(R.string.tag)
+        VA -> appString(R.string.voice_actor)
+        else -> appString(R.string.category)
     }
 }
 
@@ -140,6 +143,7 @@ fun BrowseDimensionScreen(
     onBack: () -> Unit,
     viewModel: BrowseDimensionViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val items by viewModel.items.collectAsStateWithLifecycle()
     val dimensionLabel = BrowseDimensions.label(viewModel.dimension)
 
@@ -148,11 +152,11 @@ fun BrowseDimensionScreen(
             .fillMaxSize()
             .safeDrawingPadding(),
     ) {
-        BrowseHeader(title = "${dimensionLabel}列表", onBack = onBack)
+        BrowseHeader(title = strings.getString(R.string.browse_list, dimensionLabel), onBack = onBack)
         if (items.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    "还没有${dimensionLabel}数据",
+                    strings.getString(R.string.browse_empty, dimensionLabel),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -179,6 +183,7 @@ fun DimensionWorksScreen(
     onBack: () -> Unit,
     viewModel: DimensionWorksViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val dimensionName by viewModel.dimensionName.collectAsStateWithLifecycle()
     val items = viewModel.pagingDataFlow.collectAsLazyPagingItems()
     // 同 LibraryScreen:详情页刮削期间本页无收集器,返回时缓存代已过期,
@@ -206,7 +211,7 @@ fun DimensionWorksScreen(
             refresh is LoadState.Error && items.itemCount == 0 -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        "加载失败：${refresh.error.message ?: "未知错误"}",
+                        strings.getString(R.string.load_error, refresh.error.message ?: strings.getString(R.string.unknown_error)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(24.dp),
@@ -216,7 +221,7 @@ fun DimensionWorksScreen(
             items.itemCount == 0 -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        "该${dimensionLabel}暂无作品",
+                        strings.getString(R.string.dimension_empty, dimensionLabel),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -247,6 +252,7 @@ fun DimensionWorksScreen(
 
 @Composable
 private fun BrowseHeader(title: String, onBack: () -> Unit) {
+    val strings = LocalResources.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -254,7 +260,7 @@ private fun BrowseHeader(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = "返回")
+            Icon(Icons.Filled.ArrowBack, contentDescription = strings.getString(R.string.back))
         }
         Text(
             title,
@@ -267,6 +273,7 @@ private fun BrowseHeader(title: String, onBack: () -> Unit) {
 
 @Composable
 private fun DimensionRow(item: DimensionListItem, onClick: () -> Unit) {
+    val strings = LocalResources.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -283,7 +290,7 @@ private fun DimensionRow(item: DimensionListItem, onClick: () -> Unit) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            "${item.workCount} 部作品",
+            strings.getString(R.string.work_count, item.workCount),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

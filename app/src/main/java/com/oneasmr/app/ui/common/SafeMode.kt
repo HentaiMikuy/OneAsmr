@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalResources
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -21,6 +22,7 @@ import coil3.request.transformations
 import coil3.size.Precision
 import coil3.size.Size
 import coil3.transform.Transformation
+import com.oneasmr.app.R
 import com.oneasmr.app.data.local.settings.ContentSafetySettings
 
 /** MainActivity 提供的全局显示规则；UI 与播放服务使用同一 shouldCensor 判定。 */
@@ -45,6 +47,7 @@ fun FrostedCensoredCover(
     colorFilter: ColorFilter? = null,
     alignment: Alignment = Alignment.Center,
 ) {
+    val strings = LocalResources.current
     val context = LocalPlatformContext.current
     val request = remember(model) {
         ImageRequest.Builder(context)
@@ -61,7 +64,7 @@ fun FrostedCensoredCover(
     Box(modifier = modifier) {
         AsyncImage(
             model = request,
-            contentDescription = "封面已模糊",
+            contentDescription = strings.getString(R.string.cover_blurred),
             modifier = Modifier.matchParentSize(),
             contentScale = ContentScale.Crop,
             alignment = alignment,

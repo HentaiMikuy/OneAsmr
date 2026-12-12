@@ -1,0 +1,681 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OneAsmr</string>
+    <string name="playback_channel_name">再生</string>
+    <string name="player_action_sleep_timer">スリープタイマー</string>
+    <string name="player_action_progress">進捗を設定</string>
+    <string name="player_action_progress_fmt">進捗：%1$s</string>
+    <string name="app_language">アプリの言語</string>
+    <string name="language_system">システムに従う</string>
+    <string name="nav_stats">統計</string>
+    <string name="nav_library">作品</string>
+    <string name="voice_actor_short">声優</string>
+    <string name="play_action">再生</string>
+    <string name="pause_action">一時停止</string>
+    <string name="previous_track">前のトラック</string>
+    <string name="next_track">次のトラック</string>
+    <string name="fullscreen">全画面表示</string>
+    <string name="exit_fullscreen">全画面表示を終了</string>
+    <string name="move_up">%1$s 番目を上へ移動</string>
+    <string name="move_down">%1$s 番目を下へ移動</string>
+    <string name="queue_remove">%1$s 番目を削除</string>
+    <string name="playback_position">再生位置 %1$s / %2$s</string>
+    <string name="swipe_distance">%1$s %2$s 秒 · %3$s</string>
+    <string name="playback_speed_value">再生速度 %1$s 倍</string>
+    <string name="show_lyrics">歌詞を表示</string>
+    <string name="hide_lyrics">歌詞を非表示</string>
+    <string name="lyrics">歌詞</string>
+    <string name="sort_direction">%1$s（%2$s）</string>
+
+    <!-- Main Activity -->
+    <string name="nsfw_prompt">NSFWモードを有効にしますか？</string>
+    <string name="nsfw_prompt_body">すべての作品のジャケットと曲名を表示します。オフにするとセーフモードになり、年齢区分が未設定の作品とR15・R18作品のジャケットと曲名を非表示にします。外出先での利用に適しています。</string>
+    <string name="enable">有効にする</string>
+    <string name="keep_off">オフのまま</string>
+    <string name="nsfw_active">NSFWモードが有効です</string>
+    <string name="nsfw_reminder">すべての作品のジャケットと曲名が表示されています。NSFWモードをオフにしますか？または、すべてのジャケットと曲名を隠す全件制限に切り替えますか？</string>
+    <string name="restrict_all">全件制限に切り替える</string>
+    <string name="disable_nsfw">NSFWモードをオフにする</string>
+    <string name="keep_mode">このままにする</string>
+
+    <!-- Single File Browser -->
+    <string name="favorites">お気に入り</string>
+
+    <!-- Entities -->
+    <string name="all_ages">全年齢</string>
+
+    <!-- Search Screen -->
+    <string name="voice_actor">声優</string>
+
+    <!-- Scrape Repository -->
+    <string name="missing_work">この作品はライブラリにありません。</string>
+    <string name="invalid_code">作品番号 %1$s を認識できません。</string>
+    <string name="scrape_failed">作品情報を取得できませんでした。</string>
+
+    <!-- Work Path Resolver -->
+    <string name="path_empty">作品フォルダのパスが空です（%1$s）。</string>
+    <string name="root_folder">ルートフォルダ</string>
+    <string name="named_folder">フォルダ「%1$s」</string>
+    <string name="folder_unreadable">%1$sを読み込めません。%2$s</string>
+    <string name="folder_not_found">「%1$s」が見つかりません（相対パス %2$s）。</string>
+    <string name="path_unresolved">作品フォルダ「%1$s」が見つかりません。</string>
+
+    <!-- Text Decoding -->
+    <string name="encoding_unknown">不明な文字コード %1$s</string>
+    <string name="encoding_mismatch">このファイルは %1$s でデコードできません。文字コードが一致しません。</string>
+
+    <!-- Text File Reader -->
+    <string name="file_open_error">%1$s を開けません。%2$s</string>
+    <string name="file_no_stream">%1$s のデータを取得できません。</string>
+    <string name="file_read_error">%1$s を読み込めません。%2$s</string>
+    <string name="file_truncated">\n\n[ファイルが大きいため、先頭の %1$s MB のみ表示しています]\n</string>
+
+    <!-- Update Downloader -->
+    <string name="download_manager_disabled">システム設定でダウンロードマネージャーを有効にしてください。</string>
+    <string name="download_read_failed">ダウンロード状況を取得できません。もう一度お試しください。</string>
+    <string name="download_https_required">更新用のダウンロード先にはHTTPSが必要です。</string>
+    <string name="download_install_hint">ダウンロード完了後、OneAsmrに戻ってインストールできます。</string>
+    <string name="download_save_error">ダウンロード情報を保存できません。もう一度お試しください。</string>
+    <string name="download_expired">ダウンロード情報が無効です。もう一度更新を確認してください。</string>
+    <string name="download_query_error">ダウンロード状況を確認できません。しばらくしてからお試しください。</string>
+    <string name="download_removed">ダウンロードが削除されました。再度ダウンロードしてください。</string>
+    <string name="apk_removed">インストールファイルが削除されました。再度ダウンロードしてください。</string>
+    <string name="apk_invalid">インストールファイルを検証できませんでした。再度ダウンロードしてください。</string>
+    <string name="download_waiting">ダウンロードの開始を待っています</string>
+    <string name="download_wait_network">ネットワークに接続するとダウンロードを再開します。</string>
+    <string name="download_retrying">ネットワークエラーが発生しました。再試行を待っています…</string>
+    <string name="download_wait_wifi">Wi-Fi接続を待っています</string>
+    <string name="download_paused">ダウンロードが一時停止されました。後で自動的に再試行します。</string>
+    <string name="download_temp_storage">保存先が一時的に利用できません。しばらくしてからお試しください。</string>
+    <string name="apk_size_error">インストールファイルのサイズが一致しません。再度ダウンロードしてください。</string>
+    <string name="apk_checksum_invalid">検証情報が無効です。もう一度更新を確認してください。</string>
+    <string name="apk_checksum_error">SHA-256の検証に失敗しました。再度ダウンロードしてください。</string>
+    <string name="download_no_space">空き容量が不足しています。容量を確保してからお試しください。</string>
+    <string name="download_storage_error">保存先が利用できません。しばらくしてからお試しください。</string>
+    <string name="download_resume_failed">ダウンロードを再開できません。最初からダウンロードしてください。</string>
+    <string name="download_write_failed">インストールファイルを保存できません。再度ダウンロードしてください。</string>
+    <string name="download_http_error">ダウンロードに失敗しました（HTTP %1$s）。もう一度お試しください。</string>
+    <string name="download_error">ダウンロードに失敗しました（%1$s）。もう一度お試しください。</string>
+
+    <!-- Update Repository -->
+    <string name="update_source_missing">更新元が設定されていません。</string>
+    <string name="update_rate_limit">更新サーバーの利用制限に達しました（HTTP %1$s）。しばらくしてからお試しください。</string>
+    <string name="update_http_error">更新サーバーの応答エラー（HTTP %1$s）</string>
+    <string name="network_retry">接続できません。しばらくしてからお試しください。</string>
+    <string name="update_parse_error">更新情報を読み取れませんでした。</string>
+    <string name="update_unknown_version">バージョン番号を認識できません（%1$s）。</string>
+    <string name="update_missing_apk">最新リリースにAPKがありません。</string>
+
+    <!-- Play Queue -->
+    <string name="masked_track">音声 %1$s</string>
+
+    <!-- Track Grouper -->
+    <string name="other_audio">その他の音声</string>
+    <string name="video">動画</string>
+    <string name="images">画像</string>
+    <string name="text_files">テキスト</string>
+    <string name="bonus">特典</string>
+    <string name="other">その他</string>
+
+    <!-- Playback Service -->
+    <string name="sleep_active">スリープタイマー · %1$s</string>
+    <string name="progress_none">なし</string>
+    <string name="progress_marked">ブックマーク済み</string>
+    <string name="progress_listening">視聴中</string>
+    <string name="progress_finished">視聴済み</string>
+    <string name="progress_replaying">再視聴中</string>
+    <string name="progress_postponed">保留</string>
+
+    <!-- Sleep Timer Controller -->
+    <string name="sleep_track_end">曲の終了時</string>
+
+    <!-- Browse Screen -->
+    <string name="circle">サークル</string>
+    <string name="tag">タグ</string>
+    <string name="category">カテゴリ</string>
+    <string name="browse_list">%1$s一覧</string>
+    <string name="browse_empty">%1$sのデータはまだありません。</string>
+    <string name="load_error">読み込みに失敗しました。%1$s</string>
+    <string name="unknown_error">不明なエラー</string>
+    <string name="dimension_empty">この%1$sの作品はまだありません。</string>
+    <string name="back">戻る</string>
+    <string name="work_count">%1$s 作品</string>
+
+    <!-- Review Ui -->
+    <string name="progress_relistening">再視聴中</string>
+    <string name="star_count">星 %1$s 個</string>
+
+    <!-- Safe Mode -->
+    <string name="cover_blurred">ジャケットはぼかし表示です</string>
+
+    <!-- Scan Summary Text -->
+    <string name="scan_result">追加 %1$s · 更新 %2$s · 不明 %3$s</string>
+    <string name="scan_result_warnings">%1$s · 警告 %2$s</string>
+
+    <!-- Work List Ui -->
+    <string name="missing">見つかりません</string>
+    <string name="remove">削除</string>
+    <string name="scrape_again">情報を再取得</string>
+    <string name="retry">再試行</string>
+    <string name="scrape">情報取得</string>
+    <string name="not_scraped">未取得</string>
+
+    <!-- Archive Case -->
+    <string name="untitled">タイトルなし</string>
+    <string name="open_details">作品の詳細を開く</string>
+    <string name="pull_record">レコードを取り出す</string>
+
+    <!-- Library Gallery -->
+    <string name="library_load_error">作品を読み込めませんでした</string>
+    <string name="no_filtered_works">条件に一致する作品がありません</string>
+    <string name="archive_index">レコード一覧</string>
+    <string name="previous_record">前のレコード</string>
+    <string name="next_record">次のレコード</string>
+    <string name="swipe_records">左右にスワイプして探す</string>
+    <string name="open_work">作品を開く</string>
+
+    <!-- Library Screen -->
+    <string name="library">ライブラリ</string>
+    <string name="more_actions">その他の操作</string>
+    <string name="my_reviews">マイリスト</string>
+    <string name="browse_circles">サークルから探す</string>
+    <string name="browse_tags">タグから探す</string>
+    <string name="browse_cast">声優から探す</string>
+    <string name="scrape_missing">未取得の作品情報を一括取得</string>
+    <string name="retry_failed_scrapes">取得に失敗した作品を一括再試行</string>
+    <string name="base_url">ベースURL</string>
+    <string name="scrape_debug_url">情報取得先（デバッグ）</string>
+    <string name="grid_view">グリッド表示</string>
+    <string name="list_view">リスト表示</string>
+    <string name="archive_view">レコード棚</string>
+    <string name="scan">スキャン</string>
+    <string name="last_scan">前回のスキャン · %1$s</string>
+    <string name="remove_work_title">作品を削除しますか？</string>
+    <string name="remove_work_body">「%1$s」を評価と再生履歴も含めてライブラリから削除します。端末上のファイルは削除されません。</string>
+    <string name="cancel">キャンセル</string>
+    <string name="replace_metadata_title">作品情報を再取得しますか？</string>
+    <string name="replace_metadata_body">「%1$s」の作品情報を再取得すると、現在の情報とジャケットが上書きされます。</string>
+    <string name="scrape_url_help">空欄の場合はDLsiteに接続します。エミュレーターでホストのプロキシを使う場合は http://10.0.2.2:ポート番号 を入力してください。</string>
+    <string name="save">保存</string>
+    <string name="batch_progress">取得中 %1$s · 成功 %2$s · 失敗 %3$s · 残り %4$s</string>
+    <string name="batch_canceled">一括取得を中止しました · 処理済み %1$s（成功 %2$s、失敗 %3$s）</string>
+    <string name="batch_complete">一括取得完了 · 成功 %1$s · 失敗 %2$s</string>
+    <string name="close">閉じる</string>
+    <string name="scanning_root">スキャン中 %1$s / %2$s</string>
+    <string name="root_placeholder">（ルート）</string>
+    <string name="works_found">検出した作品 %1$s 件</string>
+    <string name="warnings_suffix">" · 警告 %1$s"</string>
+    <string name="library_empty">ライブラリが空です</string>
+    <string name="library_empty_hint">ルートフォルダを追加すると、RJ番号の付いた作品フォルダをスキャンします。</string>
+    <string name="add_root">フォルダを追加</string>
+    <string name="not_scanned">まだスキャンしていません</string>
+    <string name="scan_ready">フォルダへのアクセスが許可されました。スキャンして作品を探しましょう。</string>
+    <string name="start_scan">スキャン開始</string>
+    <string name="work_id">番号</string>
+    <string name="release_date">発売日</string>
+    <string name="rating">評価</string>
+    <string name="sales">販売数</string>
+    <string name="reviews_count">レビュー数</string>
+    <string name="price">価格</string>
+    <string name="average_price">平均価格</string>
+    <string name="title">タイトル</string>
+    <string name="random">ランダム</string>
+    <string name="sort">並べ替え</string>
+    <string name="sort_desc_toggle">降順（タップで昇順）</string>
+    <string name="sort_asc_toggle">昇順（タップで降順）</string>
+    <string name="filter">絞り込み</string>
+    <string name="all">すべて</string>
+    <string name="rated">評価済み</string>
+    <string name="progress_filter">進捗 · %1$s</string>
+    <string name="age_filter">年齢区分 · %1$s</string>
+    <string name="unrated_age">未設定</string>
+
+    <!-- Scrape View Model -->
+    <string name="scrape_success">%1$s の作品情報を取得しました</string>
+    <string name="scrape_error">作品情報の取得に失敗しました · %1$s</string>
+    <string name="no_failed_scrapes">再試行する作品はありません</string>
+    <string name="no_missing_scrapes">情報が未取得の作品はありません</string>
+    <string name="network_error">ネットワークエラー</string>
+    <string name="work_not_found">作品が見つかりません（404）</string>
+    <string name="access_denied">アクセスが拒否されました（403）</string>
+    <string name="page_parse_error">ページを解析できません</string>
+
+    <!-- Search Screen -->
+    <string name="search">検索</string>
+    <string name="search_works">作品を検索</string>
+    <string name="enter_voice_actor">声優名を入力</string>
+    <string name="search_field_hint">%1$sを入力</string>
+    <string name="clear_input">入力を消去</string>
+    <string name="code_match">作品番号が一致しました</string>
+    <string name="no_search_results">「%1$s」に一致する作品はありません</string>
+    <string name="search_other_term">別のキーワードや作品番号で検索してください。</string>
+    <string name="search_other_scope">別のキーワードを試すか、検索範囲を「すべて」に変更してください。</string>
+    <string name="search_results">検索結果</string>
+    <string name="work_code">作品番号</string>
+    <string name="search_scope">検索範囲、%1$s</string>
+    <string name="selected">選択中</string>
+    <string name="search_hint">1文字から検索できます。左のメニューで声優、タイトル、作品番号、サークル、タグを選べます。</string>
+    <string name="recent_searches">検索履歴</string>
+    <string name="clear">消去</string>
+
+    <!-- Mini Player Bar -->
+    <string name="playback_stopped">再生を停止しました · %1$s</string>
+
+    <!-- Playback Mode Controls -->
+    <string name="play_queue_once">順番に再生</string>
+    <string name="loop_queue">全曲リピート</string>
+    <string name="loop_track">1曲リピート</string>
+    <string name="pause_at_end">曲末で一時停止</string>
+    <string name="play_queue_once_hint">次の曲を自動再生し、最後の曲で停止します。</string>
+    <string name="loop_queue_hint">最後の曲が終わったら先頭に戻ります。</string>
+    <string name="loop_track_hint">現在の曲を繰り返し再生します。</string>
+    <string name="pause_at_end_hint">現在の曲が終わったら、次の曲に進まず一時停止します。</string>
+    <string name="choose_play_mode">再生モードを選択</string>
+    <string name="current_mode">現在のモード</string>
+
+    <!-- Player Screen -->
+    <string name="playback_connection_error">再生サービスに接続できません。%1$s</string>
+    <string name="playback_start_failed">再生を開始できません</string>
+    <string name="work_not_in_library">作品がライブラリにありません · %1$s</string>
+    <string name="work_folder_error">作品フォルダにアクセスできません。%1$s</string>
+    <string name="no_audio_tracks">再生できる音声がありません</string>
+    <string name="playback">再生</string>
+    <string name="playback_error">再生に失敗しました（%1$s）。作品フォルダが移動または削除された可能性があります。</string>
+    <string name="got_it">OK</string>
+    <string name="playback_starting">再生を開始しています…</string>
+    <string name="shuffle_on">シャッフル入</string>
+    <string name="shuffle_off">シャッフル切</string>
+    <string name="disable_shuffle">シャッフルをオフにする</string>
+    <string name="enable_shuffle">シャッフルをオンにする</string>
+    <string name="shuffle_enabled">シャッフル再生オン</string>
+    <string name="shuffle_disabled">シャッフル再生オフ</string>
+    <string name="rewind_five">5秒戻る</string>
+    <string name="forward_five">5秒進む</string>
+    <string name="buffering">読み込み中…</string>
+    <string name="loading_lyrics">歌詞を読み込み中…</string>
+    <string name="sleep_timer">スリープタイマー</string>
+    <string name="timer_remaining">タイマー · %1$s</string>
+    <string name="cancel_timer">タイマーを解除</string>
+    <string name="play_queue">再生キュー（%1$s 曲）</string>
+
+    <!-- Sleep Timer Presets -->
+    <string name="timer_minutes">%1$s 分</string>
+
+    <!-- Speed Picker Sheet -->
+    <string name="playback_speed">再生速度</string>
+
+    <!-- Video Player Screen -->
+    <string name="unlock_first">ロックを解除してから操作してください。</string>
+    <string name="speed_boost">3倍速で再生中</string>
+    <string name="play_in_order">順番に再生</string>
+    <string name="repeat_video">1本リピート</string>
+    <string name="unlocked">ロックを解除しました</string>
+    <string name="video_locked">画面をロックしました</string>
+    <string name="cannot_play">再生できません</string>
+    <string name="lock">ロック</string>
+    <string name="rewind_ten">10秒戻る</string>
+    <string name="forward_ten">10秒進む</string>
+    <string name="playlist">プレイリスト</string>
+    <string name="brightness_level">明るさ %1$s%%</string>
+    <string name="volume_level">音量 %1$s%%</string>
+    <string name="fast_forward">早送り</string>
+    <string name="rewind">巻き戻し</string>
+    <string name="swipe_seek">スワイプで移動 · %1$s</string>
+    <string name="video_missing">動画ファイルが見つかりません</string>
+    <string name="files_library">ファイル</string>
+
+    <!-- Review List Screen -->
+    <string name="no_reviews">マイリストは空です</string>
+    <string name="no_reviews_hint">作品の詳細ページで評価、視聴状況、メモを追加すると、ここに表示されます。</string>
+    <string name="unrated">未評価</string>
+
+    <!-- Scan Roots Screen -->
+    <string name="manage_folders">フォルダ管理</string>
+    <string name="folder_access_help">システムのフォルダ選択画面で読み取りを許可します。ライブラリにはRJフォルダ単位で作品を登録し、ファイルにはダウンロードした音声や動画を個別に登録します。読み取り専用で、許可を取り消してもファイルは削除されません。</string>
+    <string name="folder_works">作品（RJフォルダ）</string>
+    <string name="folder_files">ファイル（音声・動画）</string>
+    <string name="folder_mixed">両方（作品とファイル）</string>
+    <string name="no_folders">フォルダがありません</string>
+    <string name="remove_folder_title">フォルダを削除しますか？</string>
+    <string name="remove_folder_message">「%1$s」の読み取り許可を取り消し、一覧から削除します。ファイルは削除されません。</string>
+    <string name="scanning">スキャン中…</string>
+    <string name="scan_counts">検出作品 %1$s 件 · フォルダ %2$s 件</string>
+    <string name="cancel_scan">スキャンを中止</string>
+    <string name="scan_library">ライブラリをスキャン</string>
+    <string name="add_folder_first">先にフォルダを追加してください</string>
+    <string name="current_folder_type">"●  %1$s（現在）"</string>
+    <string name="access_revoked">許可が失効しました</string>
+    <string name="access_granted">許可済み</string>
+    <string name="remove_folder">%1$s を削除</string>
+    <string name="folder_revoked_help">システム設定でアクセス許可が取り消されました。同じフォルダを選んで再度許可するか、一覧から削除してください。</string>
+    <string name="grant_again">再度許可</string>
+    <string name="single_files">ファイル</string>
+    <string name="mixed_library">作品とファイル</string>
+
+    <!-- Settings Components -->
+    <string name="settings_search">設定を検索</string>
+    <string name="settings_no_results">「%1$s」に一致する設定はありません</string>
+
+    <!-- Settings Screen -->
+    <string name="installer_error">インストーラーを開けません。%1$s</string>
+    <string name="try_later">しばらくしてからお試しください。</string>
+    <string name="latest_version">最新バージョンです（v%1$s）</string>
+    <string name="theme">テーマ</string>
+    <string name="theme_keywords">テーマ ライト ダーク 夜間 システム 外観</string>
+    <string name="dynamic_color">ダイナミックカラー</string>
+    <string name="dynamic_keywords">色 壁紙 配色 カラー monet material you</string>
+    <string name="dynamic_summary">壁紙に合わせた色を使用します</string>
+    <string name="requires_android_12">Android 12 以降が必要です</string>
+    <string name="launch_animation">起動アニメーション</string>
+    <string name="launch_keywords">起動 アニメーション スプラッシュ 画面</string>
+    <string name="launch_summary">起動時にアニメーションを再生します。オフにすると次回からすぐにホーム画面を表示します。</string>
+    <string name="resume_playback">再生の再開</string>
+    <string name="resume_keywords">続き 再開 位置 記憶 確認 自動</string>
+    <string name="resume_summary" formatted="false">再生位置が3%未満または95%を超える曲は最初から、それ以外は保存した位置から再生します。</string>
+    <string name="background_playback">動画のバックグラウンド再生</string>
+    <string name="background_keywords">動画 バックグラウンド 画面オフ ロック 音声 省電力</string>
+    <string name="background_summary">動画画面を閉じたときや、アプリの切り替え、画面オフ時にも音声のみ再生を続けます。オフにすると一時停止します。</string>
+    <string name="folder_keywords">フォルダ ルート パス 許可 スキャン 追加</string>
+    <string name="folder_setup">タップして音声フォルダの読み取りを許可します</string>
+    <string name="folder_access_count">フォルダ %1$s 件 · 許可失効 %2$s 件</string>
+    <string name="folder_granted_count">許可済みフォルダ %1$s 件</string>
+    <string name="strict_mode">全件制限</string>
+    <string name="strict_keywords">全件制限 セーフモード 年齢 プライバシー 非表示 ぼかし ジャケット 曲名 nsfw</string>
+    <string name="strict_summary">年齢区分にかかわらず、すべてのジャケットと曲名を隠します。有効な間はNSFWモードを変更できません。</string>
+    <string name="nsfw_mode">NSFWモード</string>
+    <string name="nsfw_keywords">nsfw セーフモード 成人向け r18 r15 年齢 プライバシー ジャケット 曲名</string>
+    <string name="nsfw_disabled">全件制限が有効なため、NSFWモードは無効です。全件制限を解除すると元の設定に戻ります。</string>
+    <string name="nsfw_summary">オフにすると、年齢区分が未設定の作品とR15・R18作品のジャケットと曲名を隠します。</string>
+    <string name="metadata_language">作品情報の言語</string>
+    <string name="metadata_language_keywords">言語 作品情報 中国語 日本語 dlsite</string>
+    <string name="metadata_language_summary">DLsiteから作品情報を取得するときの言語</string>
+    <string name="fallback_source">asmr.oneで補完</string>
+    <string name="fallback_keywords">asmr.one 代替 補完 作品情報</string>
+    <string name="fallback_summary">DLsiteから取得できない場合はasmr.oneで補完します（RJ作品のみ）</string>
+    <string name="mirror">asmr.oneのミラーURL</string>
+    <string name="mirror_keywords">asmr.one ミラー アドレス ドメイン api プロキシ url</string>
+    <string name="default_value">デフォルト</string>
+    <string name="batch_fetch">作品情報の一括取得</string>
+    <string name="batch_keywords">一括 取得 未取得 失敗 進捗</string>
+    <string name="batch_hint">ライブラリ右上のメニューから実行できます</string>
+    <string name="batch_none">取得済み</string>
+    <string name="batch_counts">未取得 %1$s\n失敗 %2$s</string>
+    <string name="cover_cache">ジャケットのキャッシュ</string>
+    <string name="cache_keywords">ジャケット キャッシュ 容量 上限 サイズ</string>
+    <string name="calculating">計算中…</string>
+    <string name="cache_usage">使用量 %1$s / 上限 %2$s MB</string>
+    <string name="refresh_usage">使用量を更新</string>
+    <string name="cache_limit">キャッシュ上限</string>
+    <string name="cache_summary">上限を超えると、最後に使用した日時が古い順に削除します。最低1件は残します。</string>
+    <string name="clear_cache">ジャケットのキャッシュを消去</string>
+    <string name="clear_cache_keywords">消去 削除 ジャケット キャッシュ 空き容量</string>
+    <string name="clearing">消去中…</string>
+    <string name="clear_cache_summary">すべてのジャケットを削除します。作品情報、評価、メモは残ります。</string>
+    <string name="clear_positions">再生位置を消去</string>
+    <string name="clear_positions_keywords">消去 削除 リセット 再生 進捗 記憶 位置</string>
+    <string name="clear_positions_summary">全曲の再生位置を削除します。評価とメモは残ります。</string>
+    <string name="version">バージョン</string>
+    <string name="version_keywords">バージョン 番号 oneasmr</string>
+    <string name="check_updates">更新を確認</string>
+    <string name="updates_keywords">確認 更新 バージョン ダウンロード インストール github release</string>
+    <string name="licenses">オープンソースライセンス</string>
+    <string name="licenses_keywords">オープンソース ライセンス 第三者</string>
+    <string name="settings">設定</string>
+    <string name="version_available">v%1$s が利用可能です</string>
+    <string name="current_version_hint">現在は v%1$s です。タップして変更内容を確認できます</string>
+    <string name="update">更新</string>
+    <string name="update_ready">更新の準備ができました</string>
+    <string name="version_downloaded">v%1$s をダウンロードしました</string>
+    <string name="install">インストール</string>
+    <string name="confirm_clear_cache">ジャケットのキャッシュを消去しますか？</string>
+    <string name="confirm_clear_cache_body">covers/ 内のジャケットをすべて削除します。作品情報、評価、メモは残ります。</string>
+    <string name="space_to_free">（約 %1$s 解放）</string>
+    <string name="confirm_clear_positions">再生位置を消去しますか？</string>
+    <string name="confirm_clear_positions_body">全曲の再生位置を削除し、次回は最初から再生します。評価とメモは残ります。この操作は取り消せません。</string>
+    <string name="version_change">現在の v%1$s → v%2$s</string>
+    <string name="release_notes">変更内容\n</string>
+    <string name="no_release_notes">変更内容はありません</string>
+    <string name="download_now">今すぐダウンロード</string>
+    <string name="later">後で</string>
+    <string name="downloading_version">v%1$s をダウンロード中</string>
+    <string name="bytes_downloaded">%1$s ダウンロード済み</string>
+    <string name="continue_background">バックグラウンドで続行</string>
+    <string name="download_complete">ダウンロード完了</string>
+    <string name="install_version">v%1$s の準備ができました。今すぐインストールしますか？</string>
+    <string name="install_permission_hint">システム設定でインストールを許可してください。</string>
+    <string name="install_later">後でインストール</string>
+    <string name="update_failed">更新に失敗しました</string>
+    <string name="mirror_url">ミラーURL</string>
+    <string name="ok">OK</string>
+    <string name="appearance">外観</string>
+    <string name="media_library">ライブラリ</string>
+    <string name="storage_data">ストレージとデータ</string>
+    <string name="storage">ストレージ</string>
+    <string name="about">このアプリについて</string>
+    <string name="reduce_cache">%1$s MB 減らす</string>
+    <string name="increase_cache">%1$s MB 増やす</string>
+    <string name="system_default">システム</string>
+    <string name="light_theme">ライト</string>
+    <string name="dark_theme">ダーク</string>
+    <string name="resume_auto">続きから</string>
+    <string name="resume_ask">毎回確認</string>
+    <string name="simplified_chinese">簡体字中国語</string>
+    <string name="japanese">日本語</string>
+    <string name="update_source">GitHub Releasesから最新版を取得します</string>
+    <string name="restoring_download">ダウンロード状況を復元中…</string>
+    <string name="checking_updates">確認中…</string>
+    <string name="update_available">v%1$s が利用可能です%2$s</string>
+    <string name="downloading_progress">v%1$s をダウンロード中…</string>
+    <string name="apk_ready">v%1$s の準備ができました</string>
+    <string name="check">確認</string>
+    <string name="up_to_date">最新</string>
+    <string name="download">ダウンロード</string>
+    <string name="downloading">ダウンロード中</string>
+    <string name="charset_license">juniversalchardet — MPL-1.1 / GPL / LGPL のトリプルライセンス</string>
+    <string name="interop_credit">kikoeru-express（GPL-3.0）— 互換性のためフォルダ構成と命名規則のみを採用し、コードは使用していません。</string>
+
+    <!-- Update View Model -->
+    <string name="download_start_error">ダウンロードを開始できません。もう一度お試しください。</string>
+
+    <!-- Collection Screen -->
+    <string name="file_count">%1$s ファイル</string>
+    <string name="collection_actions">コレクションの操作</string>
+    <string name="rename">名前を変更</string>
+    <string name="delete_collection">コレクションを削除</string>
+    <string name="collection_empty">このコレクションは空です</string>
+    <string name="collection_hint">ファイル一覧でハートをタップするか、「コレクションに追加…」を選んでください。</string>
+    <string name="remove_from_collection">このコレクションから削除</string>
+    <string name="rename_collection">コレクション名を変更</string>
+    <string name="name">名前</string>
+    <string name="delete_collection_title">コレクションを削除しますか？</string>
+    <string name="delete_collection_message">「%1$s」のみを削除します。ファイルはライブラリに残ります。</string>
+    <string name="delete">削除</string>
+
+    <!-- Single File Browser -->
+    <string name="card_view">カード表示</string>
+    <string name="long_press_hint">カードを長押しすると操作メニューが開きます</string>
+    <string name="audio">音声</string>
+    <string name="deselect">選択を解除</string>
+    <string name="select_file">ファイルを選択</string>
+    <string name="file_missing">ファイルが見つかりません</string>
+    <string name="play_kind">%1$sを再生</string>
+    <string name="add_to_favorites">お気に入りに追加</string>
+    <string name="unfavorite">お気に入りから外す</string>
+
+    <!-- Singles Screen -->
+    <string name="exit_selection">複数選択を終了</string>
+    <string name="selection_count">%1$s 件選択中</string>
+    <string name="selection_hint">タップして選択または解除</string>
+    <string name="deselect_all">すべて解除</string>
+    <string name="select_all">すべて選択</string>
+    <string name="batch_add_collection">選択したファイルをコレクションに追加</string>
+    <string name="files">ファイル</string>
+    <string name="multi_select">複数選択</string>
+    <string name="sort_current">並べ替え、%1$s、%2$s</string>
+    <string name="descending">降順</string>
+    <string name="ascending">昇順</string>
+    <string name="remove_missing">見つからない項目をすべて削除</string>
+    <string name="add_collection_menu">コレクションに追加…</string>
+    <string name="fetch_online">オンラインで情報を取得</string>
+    <string name="link_video_menu">動画リンクを登録…</string>
+    <string name="remove_from_library">ライブラリから削除</string>
+    <string name="collections">コレクション</string>
+    <string name="new_collection">コレクションを作成</string>
+    <string name="all_files">すべてのファイル</string>
+    <string name="remove_file_title">この項目を削除しますか？</string>
+    <string name="remove_file_message">「%1$s」を一覧とコレクションから削除します。端末上のファイルは削除されません。</string>
+    <string name="link_video">動画リンクを登録</string>
+    <string name="link_video_hint">ファイル名に動画IDがありません。元の動画のURLまたは11文字の動画IDを入力すると、タイトル、チャンネル、サムネイルを取得できます。</string>
+    <string name="link_and_fetch">登録して情報を取得</string>
+    <string name="files_empty">ファイルがありません</string>
+    <string name="files_no_folder">ファイル用のフォルダがありません</string>
+    <string name="files_scan_hint">フォルダ管理で再スキャンするか、許可済みのフォルダに音声や動画を追加してください。</string>
+    <string name="files_add_hint">YouTubeなどからダウンロードした音声や動画のフォルダを「ファイル」として追加すると、ここで管理できます。</string>
+    <string name="open_folders">フォルダ管理を開く</string>
+    <string name="collection_count">%1$s 件</string>
+    <string name="create">作成</string>
+    <string name="add_to_collection">コレクションに追加</string>
+    <string name="done">完了</string>
+    <string name="batch_membership_hint">選択したコレクションに %1$s 件追加します。登録済みの項目はスキップします。</string>
+    <string name="add">追加</string>
+
+    <!-- Singles Sort -->
+    <string name="added_date">追加日</string>
+    <string name="duration">再生時間</string>
+    <string name="newest_first">新しい順</string>
+    <string name="oldest_first">古い順</string>
+    <string name="title_desc">タイトル降順</string>
+    <string name="title_asc">タイトル昇順</string>
+    <string name="longest_first">長い順</string>
+    <string name="shortest_first">短い順</string>
+
+    <!-- Singles View Model -->
+    <string name="files_added">選択したコレクションに %1$s 件追加しました</string>
+    <string name="no_missing_files">見つからない項目はありません</string>
+    <string name="missing_removed">見つからない項目を %1$s 件削除しました</string>
+    <string name="file_enriched">タイトル、チャンネル、サムネイルを更新しました</string>
+    <string name="video_id_missing">動画IDがありません。先に動画リンクを登録してください。</string>
+    <string name="file_enrich_failed">情報を取得できません。動画とネットワークを確認して再度お試しください。</string>
+    <string name="video_link_invalid">YouTubeの完全なURLまたは11文字の動画IDを入力してください。</string>
+    <string name="file_linked">動画を登録し、情報を更新しました</string>
+    <string name="file_linked_partial">動画を登録しましたが、情報を取得できませんでした。動画とネットワークを確認して再度お試しください。</string>
+
+    <!-- Stats Screen -->
+    <string name="listening_stats">視聴統計</string>
+    <string name="stats_privacy">再生中に自動で記録し、この端末にのみ保存します</string>
+    <string name="stats_loading">視聴統計を読み込み中…</string>
+    <string name="stats_empty">視聴履歴がありません</string>
+    <string name="stats_empty_hint">作品やファイルを再生すると、視聴時間、再生回数、よく聴く作品がここに表示されます。</string>
+    <string name="stats_rule">この端末で実際に再生した時間のみを集計し、一時停止や読み込み時間は含めません。連続再生を1回として数え、1曲リピートは重複して数えません。履歴はこの機能が有効になった時点から記録されます。</string>
+    <string name="all_time">累計</string>
+    <string name="listening_time">総視聴時間</string>
+    <string name="today_time">今日 %1$s</string>
+    <string name="play_count">再生回数</string>
+    <string name="plays_value">%1$s 回</string>
+    <string name="week_time">過去7日間 %1$s</string>
+    <string name="works_played">視聴作品数</string>
+    <string name="works_value">%1$s 作品</string>
+    <string name="active_days">視聴日数 %1$s 日</string>
+    <string name="last_week">過去7日間</string>
+    <string name="daily_trend">日別の視聴時間 · 合計 %1$s</string>
+    <string name="daily_empty">日別の記録はありません</string>
+    <string name="today">今日</string>
+    <string name="listening_hours">時間帯</string>
+    <string name="listening_hours_hint">総視聴時間に占める各時間帯の割合</string>
+    <string name="hour_range">%1$s〜%2$s 時</string>
+    <string name="top_works">よく聴く作品</string>
+    <string name="top_works_hint">視聴時間の長い順に上位5作品</string>
+    <string name="top_works_empty">ランキングはありません</string>
+    <string name="untitled_work">タイトルのない作品</string>
+    <string name="time_and_plays">%1$s · 再生 %2$s 回</string>
+    <string name="recent_plays">最近の再生</string>
+    <string name="recent_plays_hint">直近5件 · 現地時間</string>
+    <string name="recent_plays_empty">最近の再生はありません</string>
+    <string name="unknown_work">不明な作品</string>
+    <string name="untitled_track">曲名なし</string>
+    <string name="recent_duration">%1$s · 視聴 %2$s</string>
+    <string name="duration_zero">0秒</string>
+    <string name="duration_under_second">1秒未満</string>
+    <string name="duration_hours_minutes">%1$s時間%2$s分</string>
+    <string name="duration_hours">%1$s時間</string>
+    <string name="duration_minutes_seconds">%1$s分%2$s秒</string>
+    <string name="duration_minutes">%1$s分</string>
+    <string name="duration_seconds">%1$s秒</string>
+    <string name="duration_short_hm">%1$s時%2$s分</string>
+    <string name="duration_short_h">%1$s時</string>
+    <string name="duration_short_m">%1$s分</string>
+    <string name="monday">月</string>
+    <string name="tuesday">火</string>
+    <string name="wednesday">水</string>
+    <string name="thursday">木</string>
+    <string name="friday">金</string>
+    <string name="saturday">土</string>
+    <string name="sunday">日</string>
+    <string name="yesterday_time">昨日 %1$s</string>
+    <string name="date_time_pattern">M月d日 HH:mm</string>
+    <string name="full_date_time_pattern">yyyy年M月d日 HH:mm</string>
+
+    <!-- Image File Screen -->
+    <string name="image_viewer">画像ビューア</string>
+
+    <!-- Review Editor Section -->
+    <string name="rating_progress">評価と視聴状況</string>
+    <string name="clear_bookmark">マークを解除</string>
+    <string name="clear_rating">評価を消去</string>
+    <string name="review_note">メモ</string>
+    <string name="updated_time">更新日時 %1$s</string>
+    <string name="save_note">メモを保存</string>
+
+    <!-- Text File Screen -->
+    <string name="text_viewer">テキストビューア</string>
+    <string name="detect_encoding">文字コードを判定しています…</string>
+    <string name="current_encoding">文字コード · %1$s</string>
+    <string name="unknown">不明</string>
+    <string name="auto_detect">自動判定</string>
+    <string name="choose_encoding">文字コードを選択</string>
+    <string name="encoding_uncertain">文字コードを判定できませんでした</string>
+    <string name="encoding_hint">文字コードを選択するか、自動判定をやり直してください。</string>
+    <string name="detect_again">再判定</string>
+
+    <!-- Text File View Model -->
+    <string name="cannot_read_file">ファイルを読み込めません</string>
+    <string name="encoding_pick_manual">文字コードを自動判定できません。文字化けを防ぐため手動で選択してください。</string>
+    <string name="encoding_detect_failed">%1$s と判定しましたが、デコードできません。手動で選択してください。</string>
+    <string name="encoding_check_failed">%1$s と判定しましたが、内容を確認できません。手動で選択してください。</string>
+    <string name="encoding_choose_other">%1$s でデコードできません。別の文字コードを選択してください。</string>
+    <string name="encoding_garbled">%1$s では文字化けする可能性があります。別の文字コードを選択してください。</string>
+
+    <!-- Work Detail Screen -->
+    <string name="this_work">この作品</string>
+    <string name="work_missing">この作品はライブラリにありません</string>
+    <string name="work_folder_missing">作品フォルダが見つかりません</string>
+    <string name="work_folder_inaccessible">作品フォルダにアクセスできません</string>
+    <string name="work_removed_hint">ライブラリから削除された可能性があります。</string>
+    <string name="work_folder_missing_hint">前回のスキャンでフォルダが見つかりませんでした。移動、名前変更、削除の可能性があります。評価と再生履歴は保持されます。</string>
+    <string name="rescanning">再スキャン中…</string>
+    <string name="rescan_work">この作品を再スキャン</string>
+    <string name="loading_tracks">トラックを読み込み中…</string>
+    <string name="fetching_metadata">情報を取得中…</string>
+    <string name="series">シリーズ · %1$s</string>
+    <string name="scrape_retry_hint">作品情報を取得できませんでした。メニューから再試行できます。</string>
+    <string name="scrape_menu_hint">右上のメニューから作品情報を取得できます。</string>
+    <string name="downloads">DL数</string>
+    <string name="ratings_count">評価数</string>
+    <string name="age_rating">年齢区分</string>
+    <string name="collapse">折りたたむ</string>
+    <string name="show_all">すべて表示（%1$s）</string>
+    <string name="tracks">トラック</string>
+    <string name="grouped">グループ</string>
+    <string name="tree_view">ツリー</string>
+    <string name="collapse_folder">閉じる</string>
+    <string name="expand_folder">開く</string>
+    <string name="played_percent">%1$s%% 再生済み</string>
+
+    <!-- Work Detail View Model -->
+    <string name="no_authorized_folders">先に設定でフォルダを追加してください。</string>
+    <string name="work_found">作品が見つかり、情報を更新しました</string>
+    <string name="location_unchanged">作品の場所に変更はありません</string>
+    <string name="work_marked_missing">作品フォルダが見つからないため、不明としてマークしました。</string>
+    <string name="rescan_failed">再スキャンに失敗しました。%1$s</string>
+    <string name="work_folder_read_failed">作品フォルダを読み込めませんでした</string>
+</resources>

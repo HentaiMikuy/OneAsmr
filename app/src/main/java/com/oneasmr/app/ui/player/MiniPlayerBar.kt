@@ -33,13 +33,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.oneasmr.app.R
 import com.oneasmr.app.data.repository.CoverStore
 import com.oneasmr.app.data.repository.CoverType
 import com.oneasmr.app.ui.common.CoverImage
@@ -68,6 +69,7 @@ fun MiniPlayerBarHost(
     onOpenPlayer: (workId: String, trackIndex: Int) -> Unit,
     viewModel: MiniPlayerViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val cover by viewModel.cover.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -77,7 +79,7 @@ fun MiniPlayerBarHost(
         viewModel.events.collect { event ->
             if (event is PlayerEvent.PlaybackFailed) {
                 Log.i(TAG, "playback failed event -> toast: ${event.message}")
-                Toast.makeText(context, "播放失败：${event.message}，已停止", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, strings.getString(R.string.playback_stopped, event.message), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -129,6 +131,7 @@ private fun MiniPlayerBar(
     onTogglePlayPause: () -> Unit,
     onStop: () -> Unit,
 ) {
+    val strings = LocalResources.current
     // Swipe-to-dismiss (horizontal; BOTH directions, since SwipeToDismissBox
     // only supports horizontal here):a swipe past the threshold stops playback,
     // which clears the session queue so the bar leaves composition. Handling
@@ -167,7 +170,7 @@ private fun MiniPlayerBar(
                         .fillMaxWidth()
                         .height(64.dp)
                         .clickable(onClick = onTap)
-                        .semantics { contentDescription = "mini player ${snapshot.trackTitle} playing=${snapshot.isPlaying}" },
+                        .testTag("mini player playing=${snapshot.isPlaying}"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     snapshot.rjCode?.let { rjCode ->
@@ -215,13 +218,13 @@ private fun MiniPlayerBar(
                     }
                     IconButton(
                         onClick = onTogglePlayPause,
-                        modifier = Modifier.semantics {
-                            contentDescription = if (snapshot.isPlaying) "mini pause" else "mini play"
-                        },
+                        modifier = Modifier.testTag(if (snapshot.isPlaying) "mini pause" else "mini play"),
                     ) {
                         Icon(
                             if (snapshot.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = null,
+                            contentDescription = strings.getString(
+                                if (snapshot.isPlaying) R.string.pause_action else R.string.play_action,
+                            ),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(28.dp),
                         )

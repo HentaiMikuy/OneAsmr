@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
@@ -64,12 +65,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import android.widget.Toast
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.oneasmr.app.R
 import com.oneasmr.app.data.local.CollectionWithCount
 import com.oneasmr.app.data.local.SingleFileKind
 import com.oneasmr.app.data.local.settings.LibraryViewMode
@@ -87,6 +91,7 @@ fun SinglesScreen(
     onOpenScanRoots: () -> Unit,
     viewModel: SinglesViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
     var createDialog by remember { mutableStateOf(false) }
@@ -139,12 +144,12 @@ fun SinglesScreen(
         ) {
             if (selectionMode) {
                 IconButton(onClick = ::exitSelectionMode) {
-                    Icon(Icons.Filled.Close, contentDescription = "退出多选")
+                    Icon(Icons.Filled.Close, contentDescription = strings.getString(R.string.exit_selection))
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("已选 ${selectedVisibleFileIds.size} 项", style = MaterialTheme.typography.headlineSmall)
+                    Text(strings.getString(R.string.selection_count, selectedVisibleFileIds.size), style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "点击文件选择或取消",
+                        strings.getString(R.string.selection_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -157,33 +162,42 @@ fun SinglesScreen(
                 ) {
                     Icon(
                         Icons.Filled.SelectAll,
-                        contentDescription = if (allSelected) "取消全选" else "全选",
+                        contentDescription = if (allSelected) strings.getString(R.string.deselect_all) else strings.getString(R.string.select_all),
                     )
                 }
                 IconButton(
                     onClick = { batchMembershipDialog = true },
                     enabled = selectedVisibleFileIds.isNotEmpty(),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = "批量加入收藏夹")
+                    Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = strings.getString(R.string.batch_add_collection))
                 }
             } else {
                 Column(Modifier.weight(1f)) {
-                    Text("单档", style = MaterialTheme.typography.displaySmall)
                     Text(
-                        "${state.files.size} 个文件",
+                        strings.getString(R.string.files),
+                        style = MaterialTheme.typography.displaySmall,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = 18.sp,
+                            maxFontSize = MaterialTheme.typography.displaySmall.fontSize,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        strings.getString(R.string.file_count, state.files.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = { selectionMode = true }) {
-                    Icon(Icons.Filled.Checklist, contentDescription = "多选")
+                    Icon(Icons.Filled.Checklist, contentDescription = strings.getString(R.string.multi_select))
                 }
                 SinglesViewModeToggle(mode = viewMode, onSelect = viewModel::setViewMode)
                 Box {
                     IconButton(onClick = { sortMenu = true }) {
                         Icon(
                             Icons.Filled.Sort,
-                            contentDescription = "排序：${state.order.label}，${state.order.directionLabel(state.sortDescending)}",
+                            contentDescription = strings.getString(R.string.sort_current, state.order.label, state.order.directionLabel(state.sortDescending)),
                         )
                     }
                     DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
@@ -200,7 +214,7 @@ fun SinglesScreen(
                                     {
                                         Icon(
                                             if (state.sortDescending) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward,
-                                            contentDescription = if (state.sortDescending) "降序" else "升序",
+                                            contentDescription = if (state.sortDescending) strings.getString(R.string.descending) else strings.getString(R.string.ascending),
                                         )
                                     }
                                 } else {
@@ -227,7 +241,7 @@ fun SinglesScreen(
                         }
                         HorizontalDivider()
                         DropdownMenuItem(
-                            text = { Text("移除所有失效条目") },
+                            text = { Text(strings.getString(R.string.remove_missing)) },
                             onClick = {
                                 sortMenu = false
                                 viewModel.removeAllMissing()
@@ -264,19 +278,19 @@ fun SinglesScreen(
             overflowActions = { row ->
                 buildList {
                     add(
-                        RowAction("多选") {
+                        RowAction(strings.getString(R.string.multi_select)) {
                             selectionMode = true
                             selectedFileIds = selectedFileIds + row.file.id
                         },
                     )
-                    add(RowAction("加入收藏夹…") { membershipTarget = row })
+                    add(RowAction(strings.getString(R.string.add_collection_menu)) { membershipTarget = row })
                     // 有 ID 一键补全；无 ID 先手动关联链接。
                     if (row.file.youtubeId != null) {
-                        add(RowAction("在线补全信息") { viewModel.enrich(row.file.id) })
+                        add(RowAction(strings.getString(R.string.fetch_online)) { viewModel.enrich(row.file.id) })
                     } else {
-                        add(RowAction("关联视频链接…") { bindTarget = row })
+                        add(RowAction(strings.getString(R.string.link_video_menu)) { bindTarget = row })
                     }
-                    add(RowAction("从库中移除") { removeTarget = row })
+                    add(RowAction(strings.getString(R.string.remove_from_library)) { removeTarget = row })
                 }
             },
             headerContent = {
@@ -289,12 +303,12 @@ fun SinglesScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "收藏夹",
+                                strings.getString(R.string.collections),
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.weight(1f),
                             )
                             IconButton(onClick = { createDialog = true }) {
-                                Icon(Icons.Filled.Add, contentDescription = "新建收藏夹")
+                                Icon(Icons.Filled.Add, contentDescription = strings.getString(R.string.new_collection))
                             }
                         }
                         LazyRow(
@@ -310,7 +324,7 @@ fun SinglesScreen(
                         Modifier.fillMaxWidth().padding(horizontal = headerInset, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("全部文件", style = MaterialTheme.typography.titleMedium)
+                        Text(strings.getString(R.string.all_files), style = MaterialTheme.typography.titleMedium)
                         if (!selectionMode && viewMode == LibraryViewMode.GRID) {
                             SingleFileLongPressHint(Modifier.weight(1f).padding(start = 12.dp))
                         }
@@ -356,29 +370,28 @@ fun SinglesScreen(
     removeTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { removeTarget = null },
-            title = { Text("移除该条目？") },
-            text = { Text("仅从单档库移除「${target.file.displayTitle}」及其收藏记录，不删除磁盘文件。") },
+            title = { Text(strings.getString(R.string.remove_file_title)) },
+            text = { Text(strings.getString(R.string.remove_file_message, target.file.displayTitle)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.removeFile(target.file.id)
                         removeTarget = null
                     },
-                ) { Text("移除") }
+                ) { Text(strings.getString(R.string.remove)) }
             },
-            dismissButton = { TextButton(onClick = { removeTarget = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { removeTarget = null }) { Text(strings.getString(R.string.cancel)) } },
         )
     }
     bindTarget?.let { target ->
         var link by remember(target.file.id) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { bindTarget = null },
-            title = { Text("关联视频链接") },
+            title = { Text(strings.getString(R.string.link_video)) },
             text = {
                 Column {
                     Text(
-                        "该文件名里没有视频 ID,无法自动补全。粘贴原视频链接" +
-                            "(或 11 位视频 ID)即可关联并在线补全标题/频道/封面。",
+                        strings.getString(R.string.link_video_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -398,15 +411,16 @@ fun SinglesScreen(
                         bindTarget = null
                     },
                     enabled = link.isNotBlank(),
-                ) { Text("关联并补全") }
+                ) { Text(strings.getString(R.string.link_and_fetch)) }
             },
-            dismissButton = { TextButton(onClick = { bindTarget = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { bindTarget = null }) { Text(strings.getString(R.string.cancel)) } },
         )
     }
 }
 
 @Composable
 private fun SinglesEmptyState(hasSingleRoot: Boolean, onOpenScanRoots: () -> Unit) {
+    val strings = LocalResources.current
     Column(
         Modifier
             .fillMaxSize()
@@ -424,27 +438,28 @@ private fun SinglesEmptyState(hasSingleRoot: Boolean, onOpenScanRoots: () -> Uni
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            if (hasSingleRoot) "单文件库为空" else "尚未添加单文件库",
+            if (hasSingleRoot) strings.getString(R.string.files_empty) else strings.getString(R.string.files_no_folder),
             style = MaterialTheme.typography.headlineSmall,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             if (hasSingleRoot) {
-                "在根文件夹管理中重新扫描,或向已授权的单文件库目录放入音视频文件。"
+                strings.getString(R.string.files_scan_hint)
             } else {
-                "把 YouTube 等流媒体下载的散音视频文件夹添加为「单文件库」根目录,即可在这里管理与收藏。"
+                strings.getString(R.string.files_add_hint)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
-        TextButton(onClick = onOpenScanRoots) { Text("打开根文件夹管理") }
+        TextButton(onClick = onOpenScanRoots) { Text(strings.getString(R.string.open_folders)) }
     }
 }
 
 /** 收藏夹卡片:系统夹带实心心形,自定义夹用歌单图标;副行为成员数。 */
 @Composable
 private fun CollectionCard(entry: CollectionWithCount, onClick: () -> Unit) {
+    val strings = LocalResources.current
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = if (entry.collection.isSystem) {
@@ -470,9 +485,9 @@ private fun CollectionCard(entry: CollectionWithCount, onClick: () -> Unit) {
             )
             Spacer(Modifier.width(8.dp))
             Column {
-                Text(entry.collection.name, style = MaterialTheme.typography.titleSmall)
+                Text(entry.collection.displayName(strings), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "${entry.fileCount} 个",
+                    strings.getString(R.string.collection_count, entry.fileCount),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -495,6 +510,7 @@ internal fun SingleFileListRow(
     selected: Boolean = false,
     onToggleSelected: () -> Unit = {},
 ) {
+    val strings = LocalResources.current
     val file = row.file
     val greyed = file.missing
     Row(
@@ -510,7 +526,7 @@ internal fun SingleFileListRow(
             .clickable(
                 enabled = selectionMode || !greyed,
                 onClickLabel = if (selectionMode) {
-                    if (selected) "取消选择" else "选择文件"
+                    if (selected) strings.getString(R.string.deselect) else strings.getString(R.string.select_file)
                 } else {
                     null
                 },
@@ -568,7 +584,7 @@ internal fun SingleFileListRow(
                 listOfNotNull(
                     file.channel,
                     file.durationMs?.let { formatDuration(it) },
-                ).joinToString(" · ").ifEmpty { if (file.kind == SingleFileKind.VIDEO) "视频" else "音频" },
+                ).joinToString(" · ").ifEmpty { if (file.kind == SingleFileKind.VIDEO) strings.getString(R.string.video) else strings.getString(R.string.audio) },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -577,7 +593,7 @@ internal fun SingleFileListRow(
             if (greyed) {
                 AssistChip(
                     onClick = {},
-                    label = { Text("已失效", style = MaterialTheme.typography.labelSmall) },
+                    label = { Text(strings.getString(R.string.missing), style = MaterialTheme.typography.labelSmall) },
                 )
             }
         }
@@ -588,7 +604,7 @@ internal fun SingleFileListRow(
             IconButton(onClick = onToggleFavorite) {
                 Icon(
                     if (row.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = if (row.isFavorite) "取消收藏" else "收藏",
+                    contentDescription = strings.getString(if (row.isFavorite) R.string.unfavorite else R.string.add_to_favorites),
                     tint = if (row.isFavorite) {
                         MaterialTheme.colorScheme.primary
                     } else {
@@ -603,22 +619,23 @@ internal fun SingleFileListRow(
 
 @Composable
 private fun CreateCollectionDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    val strings = LocalResources.current
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("新建收藏夹") },
+        title = { Text(strings.getString(R.string.new_collection)) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text("名称") },
+                label = { Text(strings.getString(R.string.name)) },
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text("创建") }
+            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) { Text(strings.getString(R.string.create)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.getString(R.string.cancel)) } },
     )
 }
 
@@ -632,12 +649,13 @@ private fun MembershipDialog(
     onCreate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val strings = LocalResources.current
     // 勾选态以本地乐观状态呈现:父层的整表流回推有一拍延迟,直接读流
     // 会让勾选框「点了不动」。初始值取自当前成员关系。
     var checked by remember(fileTitle) { mutableStateOf(initialMembership) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("加入收藏夹") },
+        title = { Text(strings.getString(R.string.add_to_collection)) },
         text = {
             Column {
                 Text(
@@ -663,17 +681,17 @@ private fun MembershipDialog(
                     ) {
                         Checkbox(checked = isChecked, onCheckedChange = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(entry.collection.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(entry.collection.displayName(strings), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 TextButton(onClick = onCreate) {
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
-                    Text("新建收藏夹")
+                    Text(strings.getString(R.string.new_collection))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("完成") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.getString(R.string.done)) } },
     )
 }
 
@@ -686,14 +704,15 @@ private fun BatchMembershipDialog(
     onCreate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val strings = LocalResources.current
     var checked by remember { mutableStateOf(setOf<Long>()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("批量加入收藏夹") },
+        title = { Text(strings.getString(R.string.batch_add_collection)) },
         text = {
             Column {
                 Text(
-                    "将 $fileCount 个文件加入所选收藏夹，已有条目不会重复添加。",
+                    strings.getString(R.string.batch_membership_hint, fileCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -711,14 +730,14 @@ private fun BatchMembershipDialog(
                         ) {
                             Checkbox(checked = isChecked, onCheckedChange = null)
                             Spacer(Modifier.width(8.dp))
-                            Text(entry.collection.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(entry.collection.displayName(strings), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                     item {
                         TextButton(onClick = onCreate) {
                             Icon(Icons.Filled.Add, contentDescription = null)
                             Spacer(Modifier.width(4.dp))
-                            Text("新建收藏夹")
+                            Text(strings.getString(R.string.new_collection))
                         }
                     }
                 }
@@ -728,9 +747,9 @@ private fun BatchMembershipDialog(
             TextButton(
                 onClick = { onConfirm(checked) },
                 enabled = fileCount > 0 && checked.isNotEmpty(),
-            ) { Text("添加") }
+            ) { Text(strings.getString(R.string.add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.getString(R.string.cancel)) } },
     )
 }
 

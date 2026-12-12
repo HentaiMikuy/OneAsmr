@@ -48,10 +48,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.oneasmr.app.R
 import com.oneasmr.app.data.local.SingleFileKind
 import com.oneasmr.app.data.local.settings.LibraryViewMode
 import com.oneasmr.app.navigation.LocalBottomClusterHeight
@@ -60,26 +62,28 @@ import com.oneasmr.app.ui.common.rememberPressScale
 
 @Composable
 internal fun SinglesViewModeToggle(mode: LibraryViewMode, onSelect: (LibraryViewMode) -> Unit) {
+    val strings = LocalResources.current
     Row {
         IconToggleButton(
             checked = mode == LibraryViewMode.GRID,
             onCheckedChange = { onSelect(LibraryViewMode.GRID) },
         ) {
-            Icon(Icons.Filled.GridView, contentDescription = "卡片视图")
+            Icon(Icons.Filled.GridView, contentDescription = strings.getString(R.string.card_view))
         }
         IconToggleButton(
             checked = mode == LibraryViewMode.LIST,
             onCheckedChange = { onSelect(LibraryViewMode.LIST) },
         ) {
-            Icon(Icons.AutoMirrored.Filled.ViewList, contentDescription = "列表视图")
+            Icon(Icons.AutoMirrored.Filled.ViewList, contentDescription = strings.getString(R.string.list_view))
         }
     }
 }
 
 @Composable
 internal fun SingleFileLongPressHint(modifier: Modifier = Modifier) {
+    val strings = LocalResources.current
     Text(
-        "长按卡片查看更多操作",
+        strings.getString(R.string.long_press_hint),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.End,
@@ -168,8 +172,9 @@ private fun SingleFileGridCard(
     selected: Boolean,
     onToggleSelected: () -> Unit,
 ) {
+    val strings = LocalResources.current
     val file = row.file
-    val kindLabel = if (file.kind == SingleFileKind.VIDEO) "视频" else "音频"
+    val kindLabel = if (file.kind == SingleFileKind.VIDEO) strings.getString(R.string.video) else strings.getString(R.string.audio)
     var menuExpanded by remember(file.id) { mutableStateOf(false) }
     val (interactionSource, pressScale) = rememberPressScale(0.97f)
     Surface(
@@ -194,9 +199,9 @@ private fun SingleFileGridCard(
                     indication = LocalIndication.current,
                     role = if (selectionMode) Role.Checkbox else Role.Button,
                     onClickLabel = when {
-                        selectionMode -> if (selected) "取消选择" else "选择文件"
-                        file.missing -> "文件已失效"
-                        else -> "播放$kindLabel"
+                        selectionMode -> if (selected) strings.getString(R.string.deselect) else strings.getString(R.string.select_file)
+                        file.missing -> strings.getString(R.string.file_missing)
+                        else -> strings.getString(R.string.play_kind, kindLabel)
                     },
                     onClick = {
                         when {
@@ -204,7 +209,7 @@ private fun SingleFileGridCard(
                             !file.missing -> onClick()
                         }
                     },
-                    onLongClickLabel = if (selectionMode) null else "更多操作",
+                    onLongClickLabel = if (selectionMode) null else strings.getString(R.string.more_actions),
                     onLongClick = if (selectionMode) {
                         null
                     } else {
@@ -226,7 +231,7 @@ private fun SingleFileGridCard(
                     modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
                 ) {
                     Text(
-                        if (file.missing) "已失效" else kindLabel,
+                        if (file.missing) strings.getString(R.string.missing) else kindLabel,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                     )
@@ -251,7 +256,7 @@ private fun SingleFileGridCard(
                     ) {
                         Icon(
                             if (row.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = if (row.isFavorite) "取消收藏" else "收藏",
+                            contentDescription = strings.getString(if (row.isFavorite) R.string.unfavorite else R.string.add_to_favorites),
                             tint = if (row.isFavorite) MaterialTheme.colorScheme.primary else Color.White,
                         )
                     }
@@ -306,10 +311,11 @@ private fun SingleFileGridCard(
 
 @Composable
 internal fun SingleFileOverflowMenu(actions: List<RowAction>) {
+    val strings = LocalResources.current
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "更多操作")
+            Icon(Icons.Filled.MoreVert, contentDescription = strings.getString(R.string.more_actions))
         }
         SingleFileActionMenu(actions, expanded, onDismiss = { expanded = false })
     }

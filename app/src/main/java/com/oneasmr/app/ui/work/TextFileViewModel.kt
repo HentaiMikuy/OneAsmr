@@ -3,6 +3,8 @@ package com.oneasmr.app.ui.work
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.text.DecodeFailure
 import com.oneasmr.app.data.text.TextDecoding
 import com.oneasmr.app.data.text.TextFileReader
@@ -65,7 +67,7 @@ class TextFileViewModel @Inject constructor(
             val bytes = try {
                 reader.read(documentUri)
             } catch (e: IOException) {
-                _uiState.update { it.copy(loading = false, error = e.message ?: "无法读取文件") }
+                _uiState.update { it.copy(loading = false, error = e.message ?: appString(R.string.cannot_read_file) { "无法读取文件" }) }
                 return@launch
             }
             // 检测/校验是 CPU 密集(最多 4MB 统计检测 + 解码 + 往返校验),丢到 Default。
@@ -76,7 +78,7 @@ class TextFileViewModel @Inject constructor(
                         loading = false,
                         detectedEncoding = null,
                         showEncodingMenu = true,
-                        warning = "无法自动识别文件编码，请手动选择（不会直接显示乱码）",
+                        warning = appString(R.string.encoding_pick_manual) { "无法自动识别文件编码，请手动选择（不会直接显示乱码）" },
                     )
                 }
                 return@launch
@@ -89,7 +91,7 @@ class TextFileViewModel @Inject constructor(
                         loading = false,
                         detectedEncoding = detected,
                         showEncodingMenu = true,
-                        warning = "自动识别为 $detected，但解码校验失败，请手动选择编码",
+                        warning = appString(R.string.encoding_detect_failed, detected) { "自动识别为 $detected，但解码校验失败，请手动选择编码" },
                     )
                 }
                 return@launch
@@ -100,7 +102,7 @@ class TextFileViewModel @Inject constructor(
                         loading = false,
                         detectedEncoding = detected,
                         showEncodingMenu = true,
-                        warning = "自动识别为 $detected，但内容校验失败，请手动选择编码",
+                        warning = appString(R.string.encoding_check_failed, detected) { "自动识别为 $detected，但内容校验失败，请手动选择编码" },
                     )
                 }
                 return@launch
@@ -122,7 +124,7 @@ class TextFileViewModel @Inject constructor(
             val bytes = try {
                 reader.read(documentUri)
             } catch (e: IOException) {
-                _uiState.update { it.copy(error = e.message ?: "无法读取文件") }
+                _uiState.update { it.copy(error = e.message ?: appString(R.string.cannot_read_file) { "无法读取文件" }) }
                 return@launch
             }
             val decoded = try {
@@ -133,7 +135,7 @@ class TextFileViewModel @Inject constructor(
                         text = null,
                         selectedEncoding = charsetName,
                         showEncodingMenu = true,
-                        warning = "编码 $charsetName 无法解码该文件，请换一种",
+                        warning = appString(R.string.encoding_choose_other, charsetName) { "编码 $charsetName 无法解码该文件，请换一种" },
                     )
                 }
                 return@launch
@@ -155,7 +157,7 @@ class TextFileViewModel @Inject constructor(
                         text = null,
                         selectedEncoding = charsetName,
                         showEncodingMenu = true,
-                        warning = "编码 $charsetName 解码结果与文件内容不符，可能仍有乱码，请换一种",
+                        warning = appString(R.string.encoding_garbled, charsetName) { "编码 $charsetName 解码结果与文件内容不符，可能仍有乱码，请换一种" },
                     )
                 }
             }

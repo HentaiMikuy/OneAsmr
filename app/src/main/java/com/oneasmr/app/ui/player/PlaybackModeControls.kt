@@ -31,24 +31,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.domain.player.AudioRepeatMode
 
 /** 名称常驻，避免仅靠图标和颜色猜测当前播放策略。 */
 internal fun repeatModeLabel(mode: AudioRepeatMode): String = when (mode) {
-    AudioRepeatMode.OFF -> "播完列表"
-    AudioRepeatMode.ALL -> "列表循环"
-    AudioRepeatMode.ONE -> "单曲循环"
-    AudioRepeatMode.PAUSE_AT_END -> "播完暂停"
+    AudioRepeatMode.OFF -> appString(R.string.play_queue_once)
+    AudioRepeatMode.ALL -> appString(R.string.loop_queue)
+    AudioRepeatMode.ONE -> appString(R.string.loop_track)
+    AudioRepeatMode.PAUSE_AT_END -> appString(R.string.pause_at_end)
 }
 
 private fun repeatModeDescription(mode: AudioRepeatMode): String = when (mode) {
-    AudioRepeatMode.OFF -> "自动播放下一曲，列表播完后停止"
-    AudioRepeatMode.ALL -> "播完列表后，从头继续播放"
-    AudioRepeatMode.ONE -> "反复播放当前曲目"
-    AudioRepeatMode.PAUSE_AT_END -> "当前曲目播完即暂停，不进入下一曲"
+    AudioRepeatMode.OFF -> appString(R.string.play_queue_once_hint)
+    AudioRepeatMode.ALL -> appString(R.string.loop_queue_hint)
+    AudioRepeatMode.ONE -> appString(R.string.loop_track_hint)
+    AudioRepeatMode.PAUSE_AT_END -> appString(R.string.pause_at_end_hint)
 }
 
 private fun repeatModeIcon(mode: AudioRepeatMode): ImageVector = when (mode) {
@@ -107,6 +110,7 @@ internal fun RepeatModeSelector(
     onSelect: (AudioRepeatMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalResources.current
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         PlaybackModeButton(
@@ -114,7 +118,7 @@ internal fun RepeatModeSelector(
             label = repeatModeLabel(mode),
             active = mode != AudioRepeatMode.OFF,
             enabled = enabled,
-            onClickLabel = "选择播放模式",
+            onClickLabel = strings.getString(R.string.choose_play_mode),
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -148,7 +152,7 @@ internal fun RepeatModeSelector(
                         )
                     },
                     trailingIcon = if (selected) {
-                        { Icon(Icons.Filled.Check, contentDescription = "当前模式") }
+                        { Icon(Icons.Filled.Check, contentDescription = strings.getString(R.string.current_mode)) }
                     } else {
                         null
                     },

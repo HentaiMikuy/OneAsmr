@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,6 +33,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.oneasmr.app.R
 import com.oneasmr.app.data.local.ProgressState
 import com.oneasmr.app.data.local.ReviewDao
 import com.oneasmr.app.data.local.ReviewListItem
@@ -65,6 +67,7 @@ fun ReviewListScreen(
     onOpenWork: (String) -> Unit = {},
     viewModel: ReviewListViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val reviews by viewModel.reviews.collectAsStateWithLifecycle()
 
     Column(
@@ -73,7 +76,7 @@ fun ReviewListScreen(
             .safeDrawingPadding(),
     ) {
         Text(
-            "我标记的作品",
+            strings.getString(R.string.my_reviews),
             style = MaterialTheme.typography.displaySmall,
             maxLines = 1,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
@@ -81,10 +84,10 @@ fun ReviewListScreen(
         if (reviews.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("还没有标记过作品", style = MaterialTheme.typography.titleMedium)
+                    Text(strings.getString(R.string.no_reviews), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        "在作品详情页评分、设置收听进度或写下评语后，作品会出现在这里。",
+                        strings.getString(R.string.no_reviews_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -103,6 +106,7 @@ fun ReviewListScreen(
 
 @Composable
 private fun ReviewRow(item: ReviewListItem, onClick: () -> Unit) {
+    val strings = LocalResources.current
     val coverStore = rememberCoverStore()
     Row(
         modifier = Modifier
@@ -138,7 +142,7 @@ private fun ReviewRow(item: ReviewListItem, onClick: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     AssistChip(
                         onClick = {},
-                        label = { Text("已失效", style = MaterialTheme.typography.labelMedium) },
+                        label = { Text(strings.getString(R.string.missing), style = MaterialTheme.typography.labelMedium) },
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                         ),
@@ -154,7 +158,7 @@ private fun ReviewRow(item: ReviewListItem, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 when (item.rating) {
                     null -> Text(
-                        "未评分",
+                        strings.getString(R.string.unrated),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

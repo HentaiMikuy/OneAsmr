@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.repository.AddRootResult
 import com.oneasmr.app.data.repository.RootGrantStatus
 import com.oneasmr.app.data.repository.ScanRootEntry
@@ -77,6 +80,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun ScanRootsScreen(viewModel: ScanRootsViewModel = hiltViewModel()) {
+    val strings = LocalResources.current
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val lastSummary by viewModel.lastSummary.collectAsStateWithLifecycle(initialValue = null)
@@ -99,11 +103,10 @@ fun ScanRootsScreen(viewModel: ScanRootsViewModel = hiltViewModel()) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
-        Text("根文件夹管理", style = MaterialTheme.typography.displaySmall)
+        Text(strings.getString(R.string.manage_folders), style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            "通过系统文件夹选择器授权 OneAsmr 读取。作品库按 RJ 文件夹收录作品;" +
-                "单文件库平铺收录散音视频(如 YouTube 下载)。授权仅用于读取,移除授权不会删除任何文件。",
+            strings.getString(R.string.folder_access_help),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -112,11 +115,11 @@ fun ScanRootsScreen(viewModel: ScanRootsViewModel = hiltViewModel()) {
             Button(onClick = { addMenuOpen = true }) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Spacer(Modifier.width(4.dp))
-                Text("添加根文件夹")
+                Text(strings.getString(R.string.add_root))
             }
             DropdownMenu(expanded = addMenuOpen, onDismissRequest = { addMenuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("作品库（RJ 作品文件夹）") },
+                    text = { Text(strings.getString(R.string.folder_works)) },
                     onClick = {
                         addMenuOpen = false
                         pendingKindName = ScanRootKind.WORKS.name
@@ -124,7 +127,7 @@ fun ScanRootsScreen(viewModel: ScanRootsViewModel = hiltViewModel()) {
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("单文件库（散音视频文件）") },
+                    text = { Text(strings.getString(R.string.folder_files)) },
                     onClick = {
                         addMenuOpen = false
                         pendingKindName = ScanRootKind.SINGLE_FILES.name
@@ -132,7 +135,7 @@ fun ScanRootsScreen(viewModel: ScanRootsViewModel = hiltViewModel()) {
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("混合库（作品 + 散音视频）") },
+                    text = { Text(strings.getString(R.string.folder_mixed)) },
                     onClick = {
                         addMenuOpen = false
                         pendingKindName = ScanRootKind.MIXED.name
@@ -154,7 +157,7 @@ fun ScanRootsScreen(viewModel: ScanRootsViewModel = hiltViewModel()) {
 
         if (entries.isEmpty()) {
             Text(
-                "尚未添加根文件夹",
+                strings.getString(R.string.no_folders),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -174,18 +177,18 @@ fun ScanRootsScreen(viewModel: ScanRootsViewModel = hiltViewModel()) {
     removeCandidate?.let { candidate ->
         AlertDialog(
             onDismissRequest = { removeCandidate = null },
-            title = { Text("移除根文件夹？") },
-            text = { Text("仅解除授权，不删除文件。将解除「${candidate.root.displayName}」的读取授权并移出列表。") },
+            title = { Text(strings.getString(R.string.remove_folder_title)) },
+            text = { Text(strings.getString(R.string.remove_folder_message, candidate.root.displayName)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.remove(candidate.root.treeUri)
                         removeCandidate = null
                     },
-                ) { Text("移除") }
+                ) { Text(strings.getString(R.string.remove)) }
             },
             dismissButton = {
-                TextButton(onClick = { removeCandidate = null }) { Text("取消") }
+                TextButton(onClick = { removeCandidate = null }) { Text(strings.getString(R.string.cancel)) }
             },
         )
     }
@@ -199,12 +202,13 @@ private fun ScanControls(
     onScan: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    val strings = LocalResources.current
     if (progress.phase == ScanPhase.SCANNING) {
         Column(Modifier.fillMaxWidth()) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            Text("正在扫描…", style = MaterialTheme.typography.titleMedium)
-            val dir = if (progress.currentDir.isEmpty()) "（根目录）" else progress.currentDir
+            Text(strings.getString(R.string.scanning), style = MaterialTheme.typography.titleMedium)
+            val dir = if (progress.currentDir.isEmpty()) strings.getString(R.string.root_placeholder) else progress.currentDir
             Text(
                 "${progress.rootDisplayName ?: ""} / $dir",
                 style = MaterialTheme.typography.bodyMedium,
@@ -212,13 +216,13 @@ private fun ScanControls(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "已发现 ${progress.worksFound} 个作品 · 根文件夹 ${progress.rootsTotal} 个" +
-                    if (progress.warningCount > 0) " · 警告 ${progress.warningCount}" else "",
+                strings.getString(R.string.scan_counts, progress.worksFound, progress.rootsTotal) +
+                    if (progress.warningCount > 0) strings.getString(R.string.warnings_suffix, progress.warningCount) else "",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
-            TextButton(onClick = onCancel) { Text("取消扫描") }
+            TextButton(onClick = onCancel) { Text(strings.getString(R.string.cancel_scan)) }
         }
         return
     }
@@ -226,12 +230,12 @@ private fun ScanControls(
         Button(onClick = onScan, enabled = hasAuthorizedRoot) {
             Icon(Icons.Filled.Refresh, contentDescription = null)
             Spacer(Modifier.width(4.dp))
-            Text("扫描作品库")
+            Text(strings.getString(R.string.scan_library))
         }
         if (!hasAuthorizedRoot) {
             Spacer(Modifier.width(8.dp))
             Text(
-                "请先添加根文件夹",
+                strings.getString(R.string.add_folder_first),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -240,7 +244,7 @@ private fun ScanControls(
     if (lastSummary != null) {
         Spacer(Modifier.height(8.dp))
         Text(
-            "上次扫描：${formatScanSummary(lastSummary)}",
+            strings.getString(R.string.last_scan, formatScanSummary(lastSummary)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -254,6 +258,7 @@ private fun RootFolderRow(
     onReselect: () -> Unit,
     onSetKind: (ScanRootKind) -> Unit,
 ) {
+    val strings = LocalResources.current
     val revoked = entry.status == RootGrantStatus.REVOKED
     var kindMenu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -280,7 +285,7 @@ private fun RootFolderRow(
                             text = {
                                 Text(
                                     if (kind == entry.root.kind) {
-                                        "●  ${kind.displayLabel()}（当前）"
+                                        strings.getString(R.string.current_folder_type, kind.displayLabel())
                                     } else {
                                         kind.displayLabel()
                                     },
@@ -299,7 +304,7 @@ private fun RootFolderRow(
                 onClick = {},
                 label = {
                     Text(
-                        if (revoked) "授权已失效" else "已授权",
+                        if (revoked) strings.getString(R.string.access_revoked) else strings.getString(R.string.access_granted),
                         style = MaterialTheme.typography.labelMedium,
                     )
                 },
@@ -312,7 +317,7 @@ private fun RootFolderRow(
                 ),
             )
             IconButton(onClick = onRemove) {
-                Icon(Icons.Filled.Delete, contentDescription = "移除 ${entry.root.displayName}")
+                Icon(Icons.Filled.Delete, contentDescription = strings.getString(R.string.remove_folder, entry.root.displayName))
             }
         }
         Text(
@@ -325,20 +330,20 @@ private fun RootFolderRow(
         )
         if (revoked) {
             Text(
-                "系统设置中已撤销此文件夹的授权。请重新选择该文件夹以恢复访问，或移除本项。",
+                strings.getString(R.string.folder_revoked_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
-            TextButton(onClick = onReselect) { Text("重新授权") }
+            TextButton(onClick = onReselect) { Text(strings.getString(R.string.grant_again)) }
         }
     }
 }
 
 /** 根类型的展示名(添加菜单/类型徽章/切换菜单共用)。 */
 private fun ScanRootKind.displayLabel(): String = when (this) {
-    ScanRootKind.WORKS -> "作品库"
-    ScanRootKind.SINGLE_FILES -> "单文件库"
-    ScanRootKind.MIXED -> "混合库"
+    ScanRootKind.WORKS -> appString(R.string.library)
+    ScanRootKind.SINGLE_FILES -> appString(R.string.single_files)
+    ScanRootKind.MIXED -> appString(R.string.mixed_library)
 }
 
 /** ViewModel for [ScanRootsScreen]; delegates all bookkeeping to [ScanRootRepository]. */

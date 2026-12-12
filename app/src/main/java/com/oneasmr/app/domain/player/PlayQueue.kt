@@ -1,5 +1,7 @@
 package com.oneasmr.app.domain.player
 
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import kotlinx.serialization.Serializable
 
 /**
@@ -54,7 +56,10 @@ data class PlayQueue(
  * 由 PlayerViewModel 在队列交给会话前调用;PlayQueueBuilder 保持纯净。
  */
 fun PlayQueue.harmonizedTitles(): PlayQueue =
-    copy(items = items.map { it.copy(trackTitle = "音频 ${it.trackIndex}") })
+    copy(items = items.map { it.copy(trackTitle = maskedTrackTitle(it.trackIndex)) })
+
+private fun maskedTrackTitle(trackIndex: Int): String =
+    appString(R.string.masked_track, trackIndex) { "音频 $trackIndex" }
 
 /**
  * 安全模式单曲曲名决策:需要和谐([harmonize] = NSFW 关 + 敏感评级)时
@@ -68,6 +73,6 @@ fun safeModeTitle(
     currentTitle: String?,
     harmonize: Boolean,
 ): String? {
-    if (harmonize) return trackIndex?.let { "音频 $it" }
+    if (harmonize) return trackIndex?.let(::maskedTrackTitle)
     return realTitle ?: currentTitle
 }

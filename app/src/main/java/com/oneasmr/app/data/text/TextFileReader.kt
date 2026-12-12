@@ -2,6 +2,8 @@ package com.oneasmr.app.data.text
 
 import android.content.Context
 import android.net.Uri
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -29,8 +31,8 @@ class SafTextFileReader @Inject constructor(context: Context) : TextFileReader {
         val input = try {
             resolver.openInputStream(Uri.parse(documentUri))
         } catch (e: Exception) {
-            throw IOException("无法打开文件 $documentUri: ${e.message}", e)
-        } ?: throw IOException("无法打开文件 $documentUri（无内容流）")
+            throw IOException(appString(R.string.file_open_error, documentUri, e.message), e)
+        } ?: throw IOException(appString(R.string.file_no_stream, documentUri))
         try {
             input.use { stream ->
                 val out = java.io.ByteArrayOutputStream()
@@ -51,12 +53,12 @@ class SafTextFileReader @Inject constructor(context: Context) : TextFileReader {
                 out.toByteArray()
             }
         } catch (e: IOException) {
-            throw IOException("读取文件失败 $documentUri: ${e.message}", e)
+            throw IOException(appString(R.string.file_read_error, documentUri, e.message), e)
         }
     }
 
     companion object {
         const val MAX_BYTES = 4 * 1024 * 1024
-        val TRUNCATION_MARKER = "\n\n[文件过大，仅显示前 ${MAX_BYTES / 1024 / 1024}MB]\n".toByteArray(Charsets.UTF_8)
+        val TRUNCATION_MARKER: ByteArray get() = appString(R.string.file_truncated, MAX_BYTES / 1024 / 1024).toByteArray(Charsets.UTF_8)
     }
 }

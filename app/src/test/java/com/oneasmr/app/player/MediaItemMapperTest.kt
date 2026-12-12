@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
  * Robolectric provides the real android.net.Uri implementation.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "zh-rCN")
 class MediaItemMapperTest {
 
     private fun item(uri: String) = PlayQueueItem(

@@ -17,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalResources
 import coil3.compose.AsyncImage
+import com.oneasmr.app.R
 
 /**
  * Simple full-screen image viewer (plan Task 14: "image 节点→图片查看器").
@@ -29,13 +31,14 @@ fun ImageFileScreen(
     documentUri: String,
     onBack: () -> Unit,
 ) {
+    val strings = LocalResources.current
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("图片查看器") },
+                title = { Text(strings.getString(R.string.image_viewer)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.getString(R.string.back))
                     }
                 },
             )

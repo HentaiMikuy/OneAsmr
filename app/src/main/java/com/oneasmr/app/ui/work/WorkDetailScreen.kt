@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -87,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.oneasmr.app.R
 import com.oneasmr.app.data.local.AgeRating
 import com.oneasmr.app.data.local.KeySpec
 import com.oneasmr.app.data.local.ProgressState
@@ -103,6 +105,7 @@ import com.oneasmr.app.domain.trackgroup.TrackGroupResult
 import com.oneasmr.app.ui.common.FrostedCensoredCover
 import com.oneasmr.app.ui.common.LocalContentSafety
 import com.oneasmr.app.ui.common.sharedWorkCover
+import com.oneasmr.app.ui.common.uiLabel
 import com.oneasmr.app.ui.library.rememberCoverStore
 
 /**
@@ -125,6 +128,7 @@ fun WorkDetailScreen(
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedContentScope: AnimatedContentScope? = null,
 ) {
+    val strings = LocalResources.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val coverStore = rememberCoverStore()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -147,7 +151,7 @@ fun WorkDetailScreen(
     when {
         state.loading -> CenteredBox { CircularProgressIndicator() }
         work == null -> CenteredBox {
-            Text("作品不在库中", style = MaterialTheme.typography.titleMedium)
+            Text(strings.getString(R.string.missing_work), style = MaterialTheme.typography.titleMedium)
         }
         state.invalid != null -> InvalidWorkState(
             work = work,
@@ -200,18 +204,18 @@ fun WorkDetailScreen(
     if (confirmRescrape) {
         AlertDialog(
             onDismissRequest = { confirmRescrape = false },
-            title = { Text("强制重新刮削？") },
-            text = { Text("「${work?.title ?: "该作品"}」已刮削过。重新刮削将覆盖现有元数据与封面。") },
+            title = { Text(strings.getString(R.string.replace_metadata_title)) },
+            text = { Text(strings.getString(R.string.replace_metadata_body, work?.title ?: strings.getString(R.string.this_work))) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.scrape()
                         confirmRescrape = false
                     },
-                ) { Text("刮削") }
+                ) { Text(strings.getString(R.string.scrape)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRescrape = false }) { Text("取消") }
+                TextButton(onClick = { confirmRescrape = false }) { Text(strings.getString(R.string.cancel)) }
             },
         )
     }
@@ -230,6 +234,7 @@ private fun InvalidWorkState(
     onRescan: () -> Unit,
     reviewSection: @Composable () -> Unit,
 ) {
+    val strings = LocalResources.current
     Column(
         Modifier
             .fillMaxSize()
@@ -257,9 +262,9 @@ private fun InvalidWorkState(
             Column(Modifier.padding(16.dp)) {
                 Text(
                     text = when (invalid) {
-                        InvalidReason.NotFoundInLibrary -> "该作品不在作品库中"
-                        InvalidReason.MissingWork -> "作品文件夹未找到"
-                        is InvalidReason.FolderUnavailable -> "作品文件夹不可访问"
+                        InvalidReason.NotFoundInLibrary -> strings.getString(R.string.work_missing)
+                        InvalidReason.MissingWork -> strings.getString(R.string.work_folder_missing)
+                        is InvalidReason.FolderUnavailable -> strings.getString(R.string.work_folder_inaccessible)
                     },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
@@ -267,8 +272,8 @@ private fun InvalidWorkState(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = when (invalid) {
-                        InvalidReason.NotFoundInLibrary -> "可能已从库中移除。"
-                        InvalidReason.MissingWork -> "该作品文件夹在最近一次扫描中未找到，可能已被移动、重命名或删除。你的评分与播放记录仍会保留。"
+                        InvalidReason.NotFoundInLibrary -> strings.getString(R.string.work_removed_hint)
+                        InvalidReason.MissingWork -> strings.getString(R.string.work_folder_missing_hint)
                         is InvalidReason.FolderUnavailable -> invalid.detail
                     },
                     style = MaterialTheme.typography.bodyMedium,
@@ -282,7 +287,7 @@ private fun InvalidWorkState(
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(if (refreshing) "正在重新扫描…" else "重新扫描此作品")
+            Text(if (refreshing) strings.getString(R.string.rescanning) else strings.getString(R.string.rescan_work))
         }
         Spacer(Modifier.height(8.dp))
         reviewSection()
@@ -311,6 +316,7 @@ private fun DetailContent(
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?,
 ) {
+    val strings = LocalResources.current
     val work = state.work!!
     // 树视图行 / 分组数据在 ViewModel 的 IO 上下文预计算(见 trackRows/
     // trackGroups),组合阶段不再主线程全树遍历。
@@ -365,7 +371,7 @@ private fun DetailContent(
                 ) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text("正在读取音轨…", style = MaterialTheme.typography.bodyMedium)
+                    Text(strings.getString(R.string.loading_tracks), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             is TrackTreeUiState.Error -> item(key = "tree_error") {
@@ -469,6 +475,7 @@ private fun WorkHeader(
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?,
 ) {
+    val strings = LocalResources.current
     val work = state.work!!
     val rjCode = work.rjCodeText()
     var scrapeMenuExpanded by remember { mutableStateOf(false) }
@@ -576,7 +583,7 @@ private fun WorkHeader(
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "返回",
+                    contentDescription = strings.getString(R.string.back),
                     tint = Color.White,
                 )
             }
@@ -595,7 +602,7 @@ private fun WorkHeader(
                 ) {
                     Icon(
                         Icons.Outlined.MoreVert,
-                        contentDescription = "更多操作",
+                        contentDescription = strings.getString(R.string.more_actions),
                         tint = Color.White,
                     )
                 }
@@ -607,9 +614,9 @@ private fun WorkHeader(
                         text = {
                             Text(
                                 when {
-                                    state.scraping -> "刮削中…"
-                                    work.scrapeStatus == ScrapeStatus.OK -> "重新刮削"
-                                    else -> "刮削"
+                                    state.scraping -> strings.getString(R.string.fetching_metadata)
+                                    work.scrapeStatus == ScrapeStatus.OK -> strings.getString(R.string.scrape_again)
+                                    else -> strings.getString(R.string.scrape)
                                 },
                             )
                         },
@@ -655,7 +662,7 @@ private fun WorkHeader(
             work.seriesName?.let {
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "系列：$it",
+                    strings.getString(R.string.series, it),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
@@ -672,20 +679,21 @@ private fun WorkHeader(
  */
 @Composable
 private fun ScrapeStatusHint(status: ScrapeStatus, scraping: Boolean) {
+    val strings = LocalResources.current
     val tint: Color
     val text: String
     when {
         scraping -> {
             tint = MaterialTheme.colorScheme.onSurfaceVariant
-            text = "刮削中…"
+            text = strings.getString(R.string.fetching_metadata)
         }
         status == ScrapeStatus.FAILED -> {
             tint = MaterialTheme.colorScheme.error
-            text = "刮削失败，可在菜单中重试"
+            text = strings.getString(R.string.scrape_retry_hint)
         }
         status == ScrapeStatus.NOT_SCRAPED -> {
             tint = MaterialTheme.colorScheme.onSurfaceVariant
-            text = "未刮削，可从右上角菜单刮削元数据"
+            text = strings.getString(R.string.scrape_menu_hint)
         }
         else -> return
     }
@@ -709,13 +717,14 @@ private fun ScrapeStatusHint(status: ScrapeStatus, scraping: Boolean) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MetadataRow(work: Work) {
+    val strings = LocalResources.current
     val entries = listOfNotNull(
         work.releaseDate?.let { MetaEntry("发售日", it, Icons.Outlined.CalendarMonth) },
-        work.dlCount?.let { MetaEntry("DL数", formatCount(it), Icons.Outlined.Download) },
-        work.price?.let { MetaEntry("价格", "¥${formatCount(it)}", Icons.Outlined.Sell) },
-        work.rateAverage2dp?.let { MetaEntry("评分", "%.2f".format(it), Icons.Outlined.Star) },
-        work.reviewCount?.let { MetaEntry("评论数", formatCount(it), Icons.Outlined.Reviews) },
-        work.rateCount?.let { MetaEntry("评价数", formatCount(it), Icons.Outlined.RateReview) },
+        work.dlCount?.let { MetaEntry(strings.getString(R.string.downloads), formatCount(it), Icons.Outlined.Download) },
+        work.price?.let { MetaEntry(strings.getString(R.string.price), "¥${formatCount(it)}", Icons.Outlined.Sell) },
+        work.rateAverage2dp?.let { MetaEntry(strings.getString(R.string.rating), "%.2f".format(it), Icons.Outlined.Star) },
+        work.reviewCount?.let { MetaEntry(strings.getString(R.string.reviews_count), formatCount(it), Icons.Outlined.Reviews) },
+        work.rateCount?.let { MetaEntry(strings.getString(R.string.ratings_count), formatCount(it), Icons.Outlined.RateReview) },
     )
     if (entries.isEmpty()) return
     FlowRow(
@@ -756,12 +765,13 @@ private data class MetaEntry(val label: String, val value: String, val icon: Ima
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AgeRatingEditor(work: Work, onSelect: (AgeRating?) -> Unit) {
+    val strings = LocalResources.current
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-        ChipSectionLabel("年龄分级")
+        ChipSectionLabel(strings.getString(R.string.age_rating))
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -774,7 +784,7 @@ private fun AgeRatingEditor(work: Work, onSelect: (AgeRating?) -> Unit) {
                         // 点已选中项 = 清除(回到未设置);点其他项 = 设置。
                         onSelect(if (work.ageRating == rating) null else rating)
                     },
-                    label = { Text(rating.label) },
+                    label = { Text(rating.uiLabel()) },
                 )
             }
         }
@@ -788,6 +798,7 @@ private fun CircleAndVaChips(
     state: WorkDetailUiState,
     onOpenBrowse: (String, String) -> Unit,
 ) {
+    val strings = LocalResources.current
     val circle = state.circleName?.takeIf { work.circleId != null }
     if (circle == null && state.vas.isEmpty()) return
     Column(
@@ -796,7 +807,7 @@ private fun CircleAndVaChips(
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         circle?.let {
-            ChipSectionLabel("社团")
+            ChipSectionLabel(strings.getString(R.string.circle))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -806,7 +817,7 @@ private fun CircleAndVaChips(
             }
         }
         if (state.vas.isNotEmpty()) {
-            ChipSectionLabel("声优")
+            ChipSectionLabel(strings.getString(R.string.voice_actor))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -825,6 +836,7 @@ private const val COLLAPSED_TAG_COUNT = 3
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TagChips(workId: String, tags: List<Tag>, onOpenBrowse: (String, String) -> Unit) {
+    val strings = LocalResources.current
     if (tags.isEmpty()) return
     var expanded by rememberSaveable(workId) { mutableStateOf(false) }
     val visibleTags = if (expanded) tags else tags.take(COLLAPSED_TAG_COUNT)
@@ -838,10 +850,10 @@ private fun TagChips(workId: String, tags: List<Tag>, onOpenBrowse: (String, Str
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ChipSectionLabel("标签")
+            ChipSectionLabel(strings.getString(R.string.tag))
             if (tags.size > COLLAPSED_TAG_COUNT) {
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "收起" else "展开全部（${tags.size}）")
+                    Text(if (expanded) strings.getString(R.string.collapse) else strings.getString(R.string.show_all, tags.size))
                     Spacer(Modifier.width(4.dp))
                     Icon(
                         imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
@@ -897,6 +909,7 @@ private fun TreeHeader(
     groupedView: Boolean,
     onViewModeChange: (Boolean) -> Unit,
 ) {
+    val strings = LocalResources.current
     val count = (state.tree as? TrackTreeUiState.Ready)?.let { tree -> countFiles(tree.root) }
     Row(
         Modifier
@@ -904,11 +917,11 @@ private fun TreeHeader(
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("音轨", style = MaterialTheme.typography.titleMedium)
+        Text(strings.getString(R.string.tracks), style = MaterialTheme.typography.titleMedium)
         if (count != null) {
             Spacer(Modifier.width(8.dp))
             Text(
-                "$count 个文件",
+                strings.getString(R.string.file_count, count),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -924,10 +937,11 @@ private fun TreeHeader(
 // M3 SegmentedButton 过高且带勾选图标，标题行里视觉过重，改用双色小胶囊。
 @Composable
 private fun ViewModeToggle(grouped: Boolean, onChange: (Boolean) -> Unit) {
+    val strings = LocalResources.current
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
         Row(Modifier.padding(3.dp)) {
-            ViewModeOption("分组", selected = grouped) { onChange(true) }
-            ViewModeOption("树状", selected = !grouped) { onChange(false) }
+            ViewModeOption(strings.getString(R.string.grouped), selected = grouped) { onChange(true) }
+            ViewModeOption(strings.getString(R.string.tree_view), selected = !grouped) { onChange(false) }
         }
     }
 }
@@ -968,6 +982,7 @@ private fun TreeRowItem(
     // 变体信息，平铺后必须显式给出，否则不同目录的同名音轨无法区分）。
     parentPath: String? = null,
 ) {
+    val strings = LocalResources.current
     val node = row.node
     val onClick: (() -> Unit)? = when (node.type) {
         TrackNodeType.FOLDER -> ({ onToggleFolder(node.relativePath) })
@@ -988,7 +1003,7 @@ private fun TreeRowItem(
         if (node.isFolder) {
             Icon(
                 imageVector = if (row.expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight,
-                contentDescription = if (row.expanded) "折叠" else "展开",
+                contentDescription = if (row.expanded) strings.getString(R.string.collapse_folder) else strings.getString(R.string.expand_folder),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
@@ -1036,7 +1051,7 @@ private fun TreeRowItem(
                     progress = { fraction },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .semantics { contentDescription = "已播 ${(fraction * 100).toInt()}%" },
+                        .semantics { contentDescription = strings.getString(R.string.played_percent, (fraction * 100).toInt()) },
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
             }
@@ -1055,6 +1070,7 @@ private fun TrackGroupChipRow(
     selected: TrackGroup,
     onSelect: (TrackGroup) -> Unit,
 ) {
+    val strings = LocalResources.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -1063,10 +1079,19 @@ private fun TrackGroupChipRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         groups.forEach { result ->
+            val groupLabel = when (result.group) {
+                TrackGroup.WAV, TrackGroup.MP3, TrackGroup.FLAC -> result.group.name
+                TrackGroup.OTHER_AUDIO -> strings.getString(R.string.other_audio)
+                TrackGroup.VIDEO -> strings.getString(R.string.video)
+                TrackGroup.IMAGE -> strings.getString(R.string.images)
+                TrackGroup.TEXT -> strings.getString(R.string.text_files)
+                TrackGroup.BONUS -> strings.getString(R.string.bonus)
+                TrackGroup.OTHER -> strings.getString(R.string.other)
+            }
             FilterChip(
                 selected = result.group == selected,
                 onClick = { onSelect(result.group) },
-                label = { Text("${result.group.label} · ${result.files.size}") },
+                label = { Text("$groupLabel · ${result.files.size}") },
             )
         }
     }

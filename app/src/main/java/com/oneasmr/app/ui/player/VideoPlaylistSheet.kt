@@ -24,11 +24,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.oneasmr.app.R
 
 /** 弹层列表最大高度:长目录可滚动,不把弹层顶到全屏。 */
 private val SHEET_LIST_MAX_HEIGHT = 420.dp
@@ -39,7 +42,7 @@ private val SHEET_LIST_MAX_HEIGHT = 420.dp
  *
  * 行数据来自 [VideoUiState.playlist](Todo 3):单档路由为同目录兄弟条目,
  * 作品路由为全部 VIDEO 轨。当前条目以主题 primary 容器色高亮(等价于倍速
- * 弹层「选中 chip」的视觉强调),每行语义 contentDescription 形如
+ * 弹层「选中 chip」的视觉强调),每行 testTag 形如
  * `video playlist item index=N current=true|false`(QA 断言通道)。
  *
  * 点击任意行回调 [onSelect] 并关闭弹层;切集是会话内 seekTo,由 ViewModel
@@ -52,6 +55,7 @@ fun VideoPlaylistSheet(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val strings = LocalResources.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
@@ -62,12 +66,12 @@ fun VideoPlaylistSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "播放列表",
+                    strings.getString(R.string.playlist),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "关闭")
+                    Icon(Icons.Filled.Close, contentDescription = strings.getString(R.string.close))
                 }
             }
 
@@ -119,10 +123,8 @@ private fun PlaylistRow(
             .clip(shape)
             .background(background)
             .clickable(onClick = onClick)
-            .semantics {
-                contentDescription =
-                    "video playlist item index=${entry.index} current=${entry.isCurrent}"
-            }
+            .testTag("video playlist item index=${entry.index} current=${entry.isCurrent}")
+            .semantics { selected = entry.isCurrent }
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(

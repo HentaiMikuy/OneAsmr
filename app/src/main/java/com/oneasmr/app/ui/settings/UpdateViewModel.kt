@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oneasmr.app.BuildConfig
+import com.oneasmr.app.R
+import com.oneasmr.app.AppLanguage
 import com.oneasmr.app.data.update.AppVersion
 import com.oneasmr.app.data.update.UpdateCache
 import com.oneasmr.app.data.update.UpdateCheckResult
@@ -140,7 +142,8 @@ class UpdateViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.value = UpdateUiState.Failed(e.message ?: "无法启动系统下载，请重试", info)
+                val message = e.message ?: AppLanguage.localizedContext(appContext).getString(R.string.download_start_error)
+                _state.value = UpdateUiState.Failed(message, info)
             }
         }
     }

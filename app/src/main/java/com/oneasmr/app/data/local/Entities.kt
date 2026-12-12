@@ -15,11 +15,7 @@ enum class ScrapeStatus { NOT_SCRAPED, OK, FAILED }
 enum class ProgressState { none, marked, listening, listened, replay, postponed }
 
 /** 手动年龄分级(用户标记,非刮削);null = 未设置。 */
-enum class AgeRating(val label: String) {
-    ALL_AGES("全年龄"),
-    R15("R15"),
-    R18("R18"),
-}
+enum class AgeRating { ALL_AGES, R15, R18 }
 
 /**
  * 和谐规则:未分级(null)/R15/R18 均为敏感;仅 ALL_AGES 豁免。UI(安全模式

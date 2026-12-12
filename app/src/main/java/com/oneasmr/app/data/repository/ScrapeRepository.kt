@@ -1,5 +1,7 @@
 package com.oneasmr.app.data.repository
 
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.Circle
 import com.oneasmr.app.data.local.CircleDao
 import com.oneasmr.app.data.local.KeySpec
@@ -173,10 +175,10 @@ class ScrapeRepository @Inject constructor(
 
     private suspend fun runScrape(workId: String, scraper: DlsiteScraperApi): ScrapeOutcome {
         val work = workDao.getById(workId)
-            ?: return ScrapeOutcome.Failed(workId, null, "作品不在库中")
+            ?: return ScrapeOutcome.Failed(workId, null, appString(R.string.missing_work) { "作品不在库中" })
         val rjCode = KeySpec.parseWorkId(workId)?.rjCode ?: workId
         val code = RjCodeParser.parse(rjCode)
-            ?: return ScrapeOutcome.Failed(rjCode, null, "无法解析作品编号 $rjCode")
+            ?: return ScrapeOutcome.Failed(rjCode, null, appString(R.string.invalid_code, rjCode) { "无法解析作品编号 $rjCode" })
         return try {
             val scraped = scraper.scrape(code)
             val covers = coverStore.downloadCovers(scraped)
@@ -186,10 +188,10 @@ class ScrapeRepository @Inject constructor(
             throw e
         } catch (e: DlsiteScrapeException) {
             markFailed(workId, e)
-            ScrapeOutcome.Failed(rjCode, e.kind, e.message ?: "刮削失败")
+            ScrapeOutcome.Failed(rjCode, e.kind, e.message ?: appString(R.string.scrape_failed) { "刮削失败" })
         } catch (e: Exception) {
             markFailed(workId, e)
-            ScrapeOutcome.Failed(rjCode, null, e.message ?: "刮削失败")
+            ScrapeOutcome.Failed(rjCode, null, e.message ?: appString(R.string.scrape_failed) { "刮削失败" })
         }
     }
 

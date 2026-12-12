@@ -14,8 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,7 +26,7 @@ import com.oneasmr.app.domain.lyrics.LrcLyrics
  * auto-scrolled into the viewport center; tapping a line seeks the player to
  * that timestamp.
  *
- * The container carries a `lyrics activeLine=N` contentDescription — the
+ * The container carries a `lyrics activeLine=N` test tag — the
  * uiautomator-visible, time-ordered assertion channel for device QA (the
  * active index must advance as playback position advances, ±200ms).
  */
@@ -50,7 +49,7 @@ fun LyricsPanel(
         state = listState,
         modifier = modifier
             .height(280.dp)
-            .semantics { contentDescription = "lyrics activeLine=$activeIndex" },
+            .testTag("lyrics activeLine=$activeIndex"),
         // contentPadding 而非外层 padding：留白随内容滚动，不影响活动行居中。
         contentPadding = PaddingValues(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -88,7 +88,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -109,6 +112,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.KeySpec
 import com.oneasmr.app.data.local.Work
 import com.oneasmr.app.data.local.WorkDao
@@ -340,7 +345,7 @@ class PlayerViewModel @Inject constructor(
             val controller = try {
                 future.get()
             } catch (e: Exception) {
-                _uiState.update { it.copy(loading = false, error = "无法连接播放服务: ${e.message}") }
+                _uiState.update { it.copy(loading = false, error = appString(R.string.playback_connection_error, e.message)) }
                 return@addListener
             }
             this.controller = controller
@@ -465,19 +470,19 @@ class PlayerViewModel @Inject constructor(
                 .onSuccess { launch -> applyLaunch(controller, launch) }
                 .onFailure { e ->
                     if (e is CancellationException) throw e
-                    _uiState.update { it.copy(loading = false, error = e.message ?: "播放启动失败") }
+                    _uiState.update { it.copy(loading = false, error = e.message ?: appString(R.string.playback_start_failed)) }
                 }
         }
     }
 
     private suspend fun buildLaunch(): PlaybackLaunch {
         val work = workDao.getById(workId)
-            ?: throw IllegalStateException("作品不在库中: $workId")
+            ?: throw IllegalStateException(appString(R.string.work_not_in_library, workId))
         workRow = work
         val fs = fsFactory.create(work.rootFolderUri)
         return when (val resolved = WorkPathResolver(fs).resolve(work.relativeDir)) {
             is WorkPathResolver.Result.NotFound ->
-                throw IllegalStateException("作品文件夹不可访问: ${resolved.message}")
+                throw IllegalStateException(appString(R.string.work_folder_error, resolved.message))
             is WorkPathResolver.Result.Found -> {
                 val tree = TrackTreeBuilder(fs).build(
                     resolved.path, resolved.displayName, resolved.documentUri,
@@ -493,7 +498,7 @@ class PlayerViewModel @Inject constructor(
                 // 真实曲名先缓存，解除限制时靠它还原。
                 realTitlesByIndex = queue.items.associate { it.trackIndex to it.trackTitle }
                 if (!queue.isPlayable) {
-                    throw IllegalStateException("该作品没有可播放的音频")
+                    throw IllegalStateException(appString(R.string.no_audio_tracks))
                 }
                 // 按统一显示规则，在队列交给会话前把曲名
                 // 和谐为「音频 N」,通知栏封面同刻换默认占位 —— 和谐决策
@@ -1056,6 +1061,7 @@ fun PlayerScreen(
     onBack: () -> Unit = {},
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lyricsState by viewModel.lyricsUi.collectAsStateWithLifecycle()
     val queuePanel by viewModel.queuePanel.collectAsStateWithLifecycle()
@@ -1140,14 +1146,14 @@ fun PlayerScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "返回",
+                    contentDescription = strings.getString(R.string.back),
                     // White over the immersive backdrop (Wave C language);
                     // default content color when no cover backs the page.
                     tint = if (overBackdrop) Color.White else Color.Unspecified,
                 )
             }
             Text(
-                state.workTitle.ifEmpty { "播放" },
+                state.workTitle.ifEmpty { strings.getString(R.string.playback) },
                 style = MaterialTheme.typography.titleMedium,
                 color = if (overBackdrop) Color.White else Color.Unspecified,
                 maxLines = 1,
@@ -1161,21 +1167,19 @@ fun PlayerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp)
-                    .semantics {
-                        contentDescription = "playback failed ${state.playbackFailed}"
-                    },
+                    .testTag("playback failed"),
             ) {
                 Row(
                     Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "播放失败：${state.playbackFailed} — 作品文件夹可能已被移动或删除，播放已停止。",
+                        strings.getString(R.string.playback_error, state.playbackFailed),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { failureDismissed = true }) { Text("知道了") }
+                    TextButton(onClick = { failureDismissed = true }) { Text(strings.getString(R.string.got_it)) }
                 }
             }
         }
@@ -1186,7 +1190,7 @@ fun PlayerScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                         Spacer(Modifier.height(12.dp))
-                        Text("正在启动播放…", style = MaterialTheme.typography.bodyMedium)
+                        Text(strings.getString(R.string.playback_starting), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -1348,6 +1352,7 @@ private fun PlayerContent(
     onQueueClick: () -> Unit,
     onSeekToLyric: (Long) -> Unit,
 ) {
+    val strings = LocalResources.current
     // 应用内模式提示，替代系统 Toast：Android 12+ 文本 Toast 由 SystemUI
     // 渲染，对可见实例重复 setText/show 不刷新，cancel+新建又有移除竞态，
     // 两者都做不到快速连点时"立即替换上一条"。状态写入即时换文案，tick
@@ -1443,14 +1448,14 @@ private fun PlayerContent(
         ) {
             PlaybackModeButton(
                 icon = Icons.Filled.Shuffle,
-                label = if (state.shuffleEnabled) "随机开启" else "随机关闭",
+                label = if (state.shuffleEnabled) strings.getString(R.string.shuffle_on) else strings.getString(R.string.shuffle_off),
                 active = state.shuffleEnabled,
                 enabled = state.queueSize > 0,
-                onClickLabel = if (state.shuffleEnabled) "关闭随机播放" else "开启随机播放",
+                onClickLabel = if (state.shuffleEnabled) strings.getString(R.string.disable_shuffle) else strings.getString(R.string.enable_shuffle),
                 onClick = {
                     // VM 从控制器返回实际应用的开关状态,提示与真实状态一致。
                     onToggleShuffle()?.let { next ->
-                        modeHint = if (next) "随机播放：开" else "随机播放：关"
+                        modeHint = if (next) strings.getString(R.string.shuffle_enabled) else strings.getString(R.string.shuffle_disabled)
                         modeHintTick++
                     }
                 },
@@ -1459,11 +1464,11 @@ private fun PlayerContent(
             IconButton(
                 onClick = onPrev,
                 enabled = state.queueSize > 0,
-                modifier = Modifier.semantics { contentDescription = "prev track" },
+                modifier = Modifier.testTag("prev track"),
             ) {
                 Icon(
                     Icons.Filled.SkipPrevious,
-                    contentDescription = null,
+                    contentDescription = strings.getString(R.string.previous_track),
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(42.dp),
                 )
@@ -1486,14 +1491,12 @@ private fun PlayerContent(
                         enabled = state.queueSize > 0,
                         onClick = onTogglePlayPause,
                     )
-                    .semantics {
-                        contentDescription = if (state.isPlaying) "player pause" else "player play"
-                    },
+                    .testTag(if (state.isPlaying) "player pause" else "player play"),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = null,
+                    contentDescription = strings.getString(if (state.isPlaying) R.string.pause_action else R.string.play_action),
                     tint = if (state.queueSize > 0) {
                         MaterialTheme.colorScheme.onPrimary
                     } else {
@@ -1505,11 +1508,11 @@ private fun PlayerContent(
             IconButton(
                 onClick = onNext,
                 enabled = state.queueSize > 0,
-                modifier = Modifier.semantics { contentDescription = "next track" },
+                modifier = Modifier.testTag("next track"),
             ) {
                 Icon(
                     Icons.Filled.SkipNext,
-                    contentDescription = null,
+                    contentDescription = strings.getString(R.string.next_track),
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(42.dp),
                 )
@@ -1536,7 +1539,7 @@ private fun PlayerContent(
         ) {
             TonalPill(
                 onClick = onSpeedClick,
-                modifier = Modifier.semantics { contentDescription = "speed=${state.speed}" },
+                modifier = Modifier.semantics { contentDescription = strings.getString(R.string.playback_speed_value, state.speed) },
             ) {
                 Icon(Icons.Filled.Speed, contentDescription = null, Modifier.size(18.dp))
                 Text("${state.speed}x", style = MaterialTheme.typography.labelLarge)
@@ -1544,9 +1547,9 @@ private fun PlayerContent(
             TonalPill(
                 onClick = onSleepClick,
                 active = sleepTimer.active,
-                modifier = Modifier.semantics {
-                    contentDescription = "sleep timer active=${sleepTimer.active} display=${sleepTimer.display}"
-                },
+                modifier = Modifier
+                    .testTag("sleep timer active=${sleepTimer.active} display=${sleepTimer.display}")
+                    .semantics { contentDescription = strings.getString(R.string.sleep_timer) },
             ) {
                 Icon(Icons.Filled.Timer, contentDescription = null, Modifier.size(18.dp))
                 if (sleepTimer.active && sleepTimer.display.isNotEmpty()) {
@@ -1558,7 +1561,7 @@ private fun PlayerContent(
                     onClick = onToggleLyrics,
                     active = showLyrics,
                     modifier = Modifier.semantics {
-                        contentDescription = "lyrics panel=${if (showLyrics) "on" else "off"}"
+                        contentDescription = strings.getString(if (showLyrics) R.string.hide_lyrics else R.string.show_lyrics)
                     },
                 ) {
                     Icon(Icons.Filled.Subtitles, contentDescription = null, Modifier.size(18.dp))
@@ -1567,7 +1570,7 @@ private fun PlayerContent(
             TonalPill(
                 onClick = onQueueClick,
                 modifier = Modifier.semantics {
-                    contentDescription = "queue panel items=${state.queueSize}"
+                    contentDescription = strings.getString(R.string.play_queue, state.queueSize)
                 },
             ) {
                 Icon(Icons.Filled.QueueMusic, contentDescription = null, Modifier.size(18.dp))
@@ -1590,6 +1593,7 @@ private fun SeekRow(
     onSeek: (Long) -> Unit,
     onSkip: (AudioSkip) -> Unit,
 ) {
+    val strings = LocalResources.current
     val positionMs by positionMs.collectAsStateWithLifecycle()
     val bufferedPositionMs by bufferedPositionMs.collectAsStateWithLifecycle()
     val durationMs by durationMs.collectAsStateWithLifecycle()
@@ -1613,10 +1617,9 @@ private fun SeekRow(
             bufferedFraction = bufferedFraction,
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("player position=$positionMs duration=$durationMs buffered=${(bufferedFraction * 100).toInt()}%")
                 .semantics {
-                    contentDescription =
-                        "player position=$positionMs duration=$durationMs " +
-                            "buffered=${(bufferedFraction * 100).toInt()}%"
+                    contentDescription = strings.getString(R.string.playback_position, formatTime(positionMs), formatTime(durationMs))
                 },
         )
         // 两侧时间等宽，切换到「缓冲中」时按钮仍保持居中，方便连续点击。
@@ -1631,17 +1634,17 @@ private fun SeekRow(
                 onClick = { onSkip(AudioSkip.BACKWARD) },
                 enabled = canSkip && positionMs > 0L,
             ) {
-                Icon(Icons.Filled.Replay5, contentDescription = "快退 5 秒", modifier = Modifier.size(28.dp))
+                Icon(Icons.Filled.Replay5, contentDescription = strings.getString(R.string.rewind_five), modifier = Modifier.size(28.dp))
             }
             Spacer(Modifier.width(16.dp))
             IconButton(
                 onClick = { onSkip(AudioSkip.FORWARD) },
                 enabled = canSkip && positionMs < durationMs,
             ) {
-                Icon(Icons.Filled.Forward5, contentDescription = "快进 5 秒", modifier = Modifier.size(28.dp))
+                Icon(Icons.Filled.Forward5, contentDescription = strings.getString(R.string.forward_five), modifier = Modifier.size(28.dp))
             }
             Text(
-                if (isBuffering) "缓冲中…" else formatTime(durationMs),
+                if (isBuffering) strings.getString(R.string.buffering) else formatTime(durationMs),
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.End,
                 style = MaterialTheme.typography.labelSmall,
@@ -1850,6 +1853,7 @@ private fun SubtitleSlot(
     showLoading: Boolean,
     onClick: () -> Unit,
 ) {
+    val strings = LocalResources.current
     if (showLoading) {
         // 与三行字幕卡片等高占位，避免异步读取字幕完成瞬间中区元素跳动。
         Column(
@@ -1861,7 +1865,7 @@ private fun SubtitleSlot(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             LyricsStripLine(text = null, active = false)
-            LyricsStripLine(text = "正在加载歌词…", active = false, placeholder = true)
+            LyricsStripLine(text = strings.getString(R.string.loading_lyrics), active = false, placeholder = true)
             LyricsStripLine(text = null, active = false)
         }
     } else {
@@ -1881,6 +1885,7 @@ private fun LyricsStrip(
     lyricsState: LyricsUiState,
     onClick: () -> Unit,
 ) {
+    val strings = LocalResources.current
     val lyrics = lyricsState.lyrics ?: return
     if (lyrics.lines.isEmpty()) return
     val lineIndex = if (lyricsState.activeIndex in lyrics.lines.indices) {
@@ -1894,7 +1899,7 @@ private fun LyricsStrip(
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
             .clickable(onClick = onClick)
-            .semantics { contentDescription = "lyrics strip" }
+            .semantics { contentDescription = strings.getString(R.string.lyrics) }
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Crossfade(
@@ -2044,14 +2049,15 @@ private fun SleepTimerDialog(
     onCancelTimer: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val strings = LocalResources.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("睡眠定时") },
+        title = { Text(strings.getString(R.string.sleep_timer)) },
         text = {
             Column {
                 if (state.active) {
                     Text(
-                        "定时中：${state.display}",
+                        strings.getString(R.string.timer_remaining, state.display),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -2060,7 +2066,7 @@ private fun SleepTimerDialog(
                         onClick = onCancelTimer,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("取消定时", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
+                        Text(strings.getString(R.string.cancel_timer), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
                     }
                     HorizontalDivider()
                 }
@@ -2088,7 +2094,7 @@ private fun SleepTimerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(strings.getString(R.string.close)) } },
     )
 }
 
@@ -2099,16 +2105,15 @@ private fun QueuePanelSheet(
     onRemove: (Int) -> Unit,
     onSeek: (Int) -> Unit,
 ) {
+    val strings = LocalResources.current
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .semantics {
-                contentDescription = "queue panel items=${queuePanel.items.size} current=${queuePanel.currentIndex}"
-            },
+            .testTag("queue panel items=${queuePanel.items.size} current=${queuePanel.currentIndex}"),
     ) {
         Text(
-            "播放队列（${queuePanel.items.size} 首）",
+            strings.getString(R.string.play_queue, queuePanel.items.size),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 8.dp),
         )
@@ -2145,7 +2150,8 @@ private fun QueuePanelSheet(
                     Modifier
                         .weight(1f)
                         .clickable { onSeek(item.index) }
-                        .semantics { contentDescription = "queue item ${item.index} current=${item.isCurrent}" },
+                        .testTag("queue item ${item.index} current=${item.isCurrent}")
+                        .semantics { selected = item.isCurrent },
                 ) {
                     Text(
                         item.trackTitle,
@@ -2170,20 +2176,20 @@ private fun QueuePanelSheet(
                 IconButton(
                     onClick = { onMove(item.index, item.index - 1) },
                     enabled = item.index > 0,
-                    modifier = Modifier.semantics { contentDescription = "move up ${item.index}" },
+                    modifier = Modifier.semantics { contentDescription = strings.getString(R.string.move_up, item.index + 1) },
                 ) {
                     Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = actionTint)
                 }
                 IconButton(
                     onClick = { onMove(item.index, item.index + 1) },
                     enabled = item.index < queuePanel.items.lastIndex,
-                    modifier = Modifier.semantics { contentDescription = "move down ${item.index}" },
+                    modifier = Modifier.semantics { contentDescription = strings.getString(R.string.move_down, item.index + 1) },
                 ) {
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = actionTint)
                 }
                 IconButton(
                     onClick = { onRemove(item.index) },
-                    modifier = Modifier.semantics { contentDescription = "remove ${item.index}" },
+                    modifier = Modifier.semantics { contentDescription = strings.getString(R.string.queue_remove, item.index + 1) },
                 ) {
                     Icon(Icons.Filled.Clear, contentDescription = null, tint = actionTint)
                 }

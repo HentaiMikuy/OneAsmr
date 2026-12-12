@@ -3,6 +3,8 @@ package com.oneasmr.app.ui.work
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.CircleDao
 import com.oneasmr.app.data.local.AgeRating
 import com.oneasmr.app.data.local.KeySpec
@@ -19,11 +21,9 @@ import com.oneasmr.app.data.local.Work
 import com.oneasmr.app.data.local.WorkDao
 import com.oneasmr.app.data.local.WorkTagDao
 import com.oneasmr.app.data.local.WorkVaDao
-import com.oneasmr.app.data.remote.dlsite.DlsiteScrapeException
 import com.oneasmr.app.data.repository.RootGrantStatus
 import com.oneasmr.app.data.repository.ScanRootKind
 import com.oneasmr.app.data.repository.ScanRootRepository
-import com.oneasmr.app.data.repository.ScrapeOutcome
 import com.oneasmr.app.data.repository.SingleWorkScraper
 import com.oneasmr.app.data.scanner.IncrementalRescanner
 import com.oneasmr.app.data.scanner.RefreshResult
@@ -35,6 +35,7 @@ import com.oneasmr.app.data.scanner.WorkPathResolver
 import com.oneasmr.app.domain.trackgroup.TrackGrouper
 import com.oneasmr.app.domain.trackgroup.TrackGroupResult
 import com.oneasmr.app.navigation.Routes
+import com.oneasmr.app.ui.common.scrapeMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -326,7 +327,7 @@ class WorkDetailViewModel @Inject constructor(
                 .filter { it.status == RootGrantStatus.AUTHORIZED && it.root.kind != ScanRootKind.SINGLE_FILES }
                 .map { ScanRoot(treeUri = it.root.treeUri, displayName = it.root.displayName) }
             val result = if (roots.isEmpty()) {
-                RefreshResult.Failed("没有已授权的根文件夹，请先在设置中添加")
+                RefreshResult.Failed(appString(R.string.no_authorized_folders))
             } else {
                 val rescanner = IncrementalRescanner(
                     fsFactory = { treeUri -> fsFactory.create(treeUri) },
@@ -342,10 +343,10 @@ class WorkDetailViewModel @Inject constructor(
                 it.copy(
                     refreshing = false,
                     rescanMessage = when (result) {
-                        is RefreshResult.Refreshed -> "已重新找到该作品并刷新"
-                        is RefreshResult.Unchanged -> "作品位置未变化"
-                        is RefreshResult.MarkedMissing -> "未找到该作品文件夹，已标记为失效"
-                        is RefreshResult.Failed -> "重扫失败：${result.message}"
+                        is RefreshResult.Refreshed -> appString(R.string.work_found)
+                        is RefreshResult.Unchanged -> appString(R.string.location_unchanged)
+                        is RefreshResult.MarkedMissing -> appString(R.string.work_marked_missing)
+                        is RefreshResult.Failed -> appString(R.string.rescan_failed, result.message)
                     },
                 )
             }
@@ -369,10 +370,7 @@ class WorkDetailViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     scraping = false,
-                    scrapeMessage = when (outcome) {
-                        is ScrapeOutcome.Success -> "刮削成功：${outcome.rjCode}"
-                        is ScrapeOutcome.Failed -> "刮削失败：${failureLabel(outcome.kind)}"
-                    },
+                    scrapeMessage = outcome.scrapeMessage(),
                 )
             }
         }
@@ -430,7 +428,7 @@ class WorkDetailViewModel @Inject constructor(
                 }
                 .onFailure { e ->
                     if (e is CancellationException) throw e
-                    val detail = (e as? WorkFolderUnavailable)?.message ?: (e.message ?: "读取作品文件夹失败")
+                    val detail = (e as? WorkFolderUnavailable)?.message ?: (e.message ?: appString(R.string.work_folder_read_failed))
                     _uiState.update { it.copy(tree = TrackTreeUiState.Error(detail)) }
                 }
         }
@@ -468,12 +466,4 @@ class WorkDetailViewModel @Inject constructor(
         "${work.rootFolderUri}|${work.relativeDir}|${work.missing}"
 
     private fun Work.rjCode(): String = KeySpec.parseWorkId(id)?.rjCode ?: id
-
-    private fun failureLabel(kind: DlsiteScrapeException.Kind?): String = when (kind) {
-        DlsiteScrapeException.Kind.NETWORK -> "网络错误"
-        DlsiteScrapeException.Kind.NOT_FOUND -> "作品不存在(404)"
-        DlsiteScrapeException.Kind.BLOCKED -> "被反爬拦截(403)"
-        DlsiteScrapeException.Kind.PARSE_ERROR -> "页面解析失败"
-        null -> "未知错误"
-    }
 }

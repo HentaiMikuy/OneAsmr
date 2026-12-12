@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -99,6 +100,8 @@ import androidx.paging.PagingSource
 import androidx.paging.cachedIn
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.AgeRating
 import com.oneasmr.app.data.local.OneAsmrDatabase
 import com.oneasmr.app.data.local.ProgressState
@@ -173,6 +176,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel(),
     scrapeViewModel: ScrapeViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scrapeState by scrapeViewModel.uiState.collectAsStateWithLifecycle()
     val viewMode by viewModel.libraryViewMode.collectAsStateWithLifecycle()
@@ -212,7 +216,7 @@ fun LibraryScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "作品库",
+                strings.getString(R.string.library),
                 style = MaterialTheme.typography.displaySmall,
                 maxLines = 1,
             )
@@ -229,14 +233,14 @@ fun LibraryScreen(
                     onClick = { showBatchMenu = true },
                     enabled = state.workCount > 0 && scrapeState.batch.phase != BatchPhase.RUNNING,
                 ) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "更多操作")
+                    Icon(Icons.Filled.MoreVert, contentDescription = strings.getString(R.string.more_actions))
                 }
                 DropdownMenu(
                     expanded = showBatchMenu,
                     onDismissRequest = { showBatchMenu = false },
                 ) {
                     DropdownMenuItem(
-                        text = { Text("我标记的作品") },
+                        text = { Text(strings.getString(R.string.my_reviews)) },
                         onClick = {
                             showBatchMenu = false
                             onOpenReviews()
@@ -244,21 +248,21 @@ fun LibraryScreen(
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("浏览社团") },
+                        text = { Text(strings.getString(R.string.browse_circles)) },
                         onClick = {
                             showBatchMenu = false
                             onOpenBrowse(com.oneasmr.app.ui.browse.BrowseDimensions.CIRCLE)
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("浏览标签") },
+                        text = { Text(strings.getString(R.string.browse_tags)) },
                         onClick = {
                             showBatchMenu = false
                             onOpenBrowse(com.oneasmr.app.ui.browse.BrowseDimensions.TAG)
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("浏览CV") },
+                        text = { Text(strings.getString(R.string.browse_cast)) },
                         onClick = {
                             showBatchMenu = false
                             onOpenBrowse(com.oneasmr.app.ui.browse.BrowseDimensions.VA)
@@ -266,14 +270,14 @@ fun LibraryScreen(
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("批量刮削未刮削作品") },
+                        text = { Text(strings.getString(R.string.scrape_missing)) },
                         onClick = {
                             showBatchMenu = false
                             scrapeViewModel.startBatch(BatchTarget.NOT_SCRAPED)
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("批量重试刮削失败作品") },
+                        text = { Text(strings.getString(R.string.retry_failed_scrapes)) },
                         onClick = {
                             showBatchMenu = false
                             scrapeViewModel.startBatch(BatchTarget.FAILED)
@@ -282,7 +286,7 @@ fun LibraryScreen(
                     if (scrapeViewModel.isDebugBuild) {
                         HorizontalDivider()
                         DropdownMenuItem(
-                            text = { Text("刮削地址（调试）") },
+                            text = { Text(strings.getString(R.string.scrape_debug_url)) },
                             onClick = {
                                 showBatchMenu = false
                                 showDebugUrlDialog = true
@@ -303,20 +307,20 @@ fun LibraryScreen(
             ViewModeButton(
                 selected = viewMode == LibraryViewMode.GRID,
                 icon = Icons.Filled.GridView,
-                contentDescription = "网格视图",
+                contentDescription = strings.getString(R.string.grid_view),
                 onClick = { viewModel.setLibraryViewMode(LibraryViewMode.GRID) },
             )
             ViewModeButton(
                 selected = viewMode == LibraryViewMode.LIST,
                 icon = Icons.AutoMirrored.Filled.ViewList,
-                contentDescription = "列表视图",
+                contentDescription = strings.getString(R.string.list_view),
                 onClick = { viewModel.setLibraryViewMode(LibraryViewMode.LIST) },
             )
             FilterChip(
                 selected = viewMode == LibraryViewMode.GALLERY,
                 onClick = { viewModel.setLibraryViewMode(LibraryViewMode.GALLERY) },
                 shape = RoundedCornerShape(2.dp),
-                label = { Text("档案架") },
+                label = { Text(strings.getString(R.string.archive_view)) },
                 leadingIcon = {
                     Icon(Icons.Filled.Album, contentDescription = null, modifier = Modifier.size(18.dp))
                 },
@@ -336,7 +340,7 @@ fun LibraryScreen(
             }
             if (state.hasRoots && state.progress.phase != ScanPhase.SCANNING) {
                 IconButton(onClick = viewModel::startScan) {
-                    Icon(Icons.Filled.Refresh, contentDescription = "扫描")
+                    Icon(Icons.Filled.Refresh, contentDescription = strings.getString(R.string.scan))
                 }
             }
         }
@@ -358,7 +362,7 @@ fun LibraryScreen(
                 val lastSummary = state.lastSummary
                 if (lastSummary != null) {
                     Text(
-                        "上次扫描：${formatScanSummary(lastSummary)}",
+                        strings.getString(R.string.last_scan, formatScanSummary(lastSummary)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -416,18 +420,18 @@ fun LibraryScreen(
     removeCandidate?.let { work ->
         AlertDialog(
             onDismissRequest = { removeCandidate = null },
-            title = { Text("移除作品？") },
-            text = { Text("将从作品库移除「${work.title}」（含评分与进度记录），不会删除磁盘上的文件。") },
+            title = { Text(strings.getString(R.string.remove_work_title)) },
+            text = { Text(strings.getString(R.string.remove_work_body, work.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.removeWork(work.id)
                         removeCandidate = null
                     },
-                ) { Text("移除") }
+                ) { Text(strings.getString(R.string.remove)) }
             },
             dismissButton = {
-                TextButton(onClick = { removeCandidate = null }) { Text("取消") }
+                TextButton(onClick = { removeCandidate = null }) { Text(strings.getString(R.string.cancel)) }
             },
         )
     }
@@ -435,18 +439,18 @@ fun LibraryScreen(
     forceRescrapeCandidate?.let { work ->
         AlertDialog(
             onDismissRequest = { forceRescrapeCandidate = null },
-            title = { Text("强制重新刮削？") },
-            text = { Text("「${work.title}」已刮削过。重新刮削将覆盖现有元数据与封面。") },
+            title = { Text(strings.getString(R.string.replace_metadata_title)) },
+            text = { Text(strings.getString(R.string.replace_metadata_body, work.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         scrapeViewModel.scrapeSingle(work.id)
                         forceRescrapeCandidate = null
                     },
-                ) { Text("刮削") }
+                ) { Text(strings.getString(R.string.scrape)) }
             },
             dismissButton = {
-                TextButton(onClick = { forceRescrapeCandidate = null }) { Text("取消") }
+                TextButton(onClick = { forceRescrapeCandidate = null }) { Text(strings.getString(R.string.cancel)) }
             },
         )
     }
@@ -455,11 +459,11 @@ fun LibraryScreen(
         var url by remember { mutableStateOf(scrapeViewModel.currentScraperBaseUrlOverride()) }
         AlertDialog(
             onDismissRequest = { showDebugUrlDialog = false },
-            title = { Text("刮削地址（调试）") },
+            title = { Text(strings.getString(R.string.scrape_debug_url)) },
             text = {
                 Column {
                     Text(
-                        "留空使用 DLsite 官方地址；模拟器上可指向 http://10.0.2.2:端口 以复用宿主代理。",
+                        strings.getString(R.string.scrape_url_help),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -467,7 +471,7 @@ fun LibraryScreen(
                     OutlinedTextField(
                         value = url,
                         onValueChange = { url = it },
-                        label = { Text("base URL") },
+                        label = { Text(strings.getString(R.string.base_url)) },
                         singleLine = true,
                     )
                 }
@@ -478,10 +482,10 @@ fun LibraryScreen(
                         scrapeViewModel.setScraperBaseUrlOverride(url)
                         showDebugUrlDialog = false
                     },
-                ) { Text("保存") }
+                ) { Text(strings.getString(R.string.save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDebugUrlDialog = false }) { Text("取消") }
+                TextButton(onClick = { showDebugUrlDialog = false }) { Text(strings.getString(R.string.cancel)) }
             },
         )
     }
@@ -493,6 +497,7 @@ fun LibraryScreen(
  */
 @Composable
 private fun BatchBanner(state: BatchScrapeState, onCancel: () -> Unit, onDismiss: () -> Unit) {
+    val strings = LocalResources.current
     when (state.phase) {
         BatchPhase.RUNNING -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             val progress = if (state.total == 0) 0f else state.done.toFloat() / state.total
@@ -500,20 +505,20 @@ private fun BatchBanner(state: BatchScrapeState, onCancel: () -> Unit, onDismiss
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "批量刮削中：${state.currentCode ?: ""} · 成功 ${state.succeeded} · 失败 ${state.failed} · 剩余 ${state.total - state.done}",
+                    strings.getString(R.string.batch_progress, state.currentCode ?: "", state.succeeded, state.failed, state.total - state.done),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onCancel) { Text("取消") }
+                TextButton(onClick = onCancel) { Text(strings.getString(R.string.cancel)) }
             }
         }
         BatchPhase.FINISHED -> {
             val summary = if (state.cancelled) {
-                "批量刮削已取消：已完成 ${state.done} 个（成功 ${state.succeeded}，失败 ${state.failed}）"
+                strings.getString(R.string.batch_canceled, state.done, state.succeeded, state.failed)
             } else {
-                "批量刮削完成：成功 ${state.succeeded}，失败 ${state.failed}"
+                strings.getString(R.string.batch_complete, state.succeeded, state.failed)
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -524,7 +529,7 @@ private fun BatchBanner(state: BatchScrapeState, onCancel: () -> Unit, onDismiss
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onDismiss) { Text("关闭") }
+                TextButton(onClick = onDismiss) { Text(strings.getString(R.string.close)) }
             }
         }
         BatchPhase.IDLE -> Unit
@@ -533,23 +538,27 @@ private fun BatchBanner(state: BatchScrapeState, onCancel: () -> Unit, onDismiss
 
 @Composable
 private fun ScanProgressBanner(progress: ScanProgress, onCancel: () -> Unit) {
+    val strings = LocalResources.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "正在扫描：${progress.rootDisplayName ?: ""} / " +
-                    if (progress.currentDir.isEmpty()) "（根目录）" else progress.currentDir,
+                strings.getString(
+                    R.string.scanning_root,
+                    progress.rootDisplayName.orEmpty(),
+                    progress.currentDir.ifEmpty { strings.getString(R.string.root_placeholder) },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = onCancel) { Text("取消") }
+            TextButton(onClick = onCancel) { Text(strings.getString(R.string.cancel)) }
         }
         Text(
-            "已发现 ${progress.worksFound} 个作品" +
-                if (progress.warningCount > 0) " · 警告 ${progress.warningCount}" else "",
+            strings.getString(R.string.works_found, progress.worksFound) +
+                if (progress.warningCount > 0) strings.getString(R.string.warnings_suffix, progress.warningCount) else "",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -558,6 +567,7 @@ private fun ScanProgressBanner(progress: ScanProgress, onCancel: () -> Unit) {
 
 @Composable
 private fun EmptyLibrary(onOpenRootFolders: () -> Unit) {
+    val strings = LocalResources.current
     // 底部悬浮簇是覆盖层不占布局:居中前按实测簇高留白,否则视觉中心
     // 被压向下(空态"偏下"的根因)。
     Box(
@@ -567,10 +577,10 @@ private fun EmptyLibrary(onOpenRootFolders: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text("作品库是空的", style = MaterialTheme.typography.headlineMedium)
+            Text(strings.getString(R.string.library_empty), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "添加一个根文件夹，OneAsmr 会扫描其中的 RJ 作品文件夹。",
+                strings.getString(R.string.library_empty_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -578,7 +588,7 @@ private fun EmptyLibrary(onOpenRootFolders: () -> Unit) {
             Button(onClick = onOpenRootFolders) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Spacer(Modifier.width(4.dp))
-                Text("添加根文件夹")
+                Text(strings.getString(R.string.add_root))
             }
         }
     }
@@ -586,6 +596,7 @@ private fun EmptyLibrary(onOpenRootFolders: () -> Unit) {
 
 @Composable
 private fun ScanPrompt(onScan: () -> Unit) {
+    val strings = LocalResources.current
     // 同 EmptyLibrary:先避让底部悬浮簇再居中。
     Box(
         Modifier
@@ -594,10 +605,10 @@ private fun ScanPrompt(onScan: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text("尚未扫描作品", style = MaterialTheme.typography.headlineMedium)
+            Text(strings.getString(R.string.not_scanned), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "已授权根文件夹，开始扫描以发现作品。",
+                strings.getString(R.string.scan_ready),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -605,7 +616,7 @@ private fun ScanPrompt(onScan: () -> Unit) {
             Button(onClick = onScan) {
                 Icon(Icons.Filled.Refresh, contentDescription = null)
                 Spacer(Modifier.width(4.dp))
-                Text("开始扫描")
+                Text(strings.getString(R.string.start_scan))
             }
         }
     }
@@ -739,6 +750,7 @@ private fun WorkGridCard(
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?,
 ) {
+    val strings = LocalResources.current
     val greyed = item.missing
     val (interactionSource, pressScale) = rememberPressScale(0.97f)
     Column(
@@ -835,7 +847,7 @@ private fun WorkGridCard(
                     ScrapeStatus.NOT_SCRAPED -> {
                         if (item.rateAverage2dp != null) Spacer(Modifier.height(4.dp))
                         StatusBadge(
-                            label = "未刮削",
+                            label = strings.getString(R.string.not_scraped),
                             modifier = Modifier,
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         )
@@ -843,7 +855,7 @@ private fun WorkGridCard(
                     ScrapeStatus.FAILED -> {
                         if (item.rateAverage2dp != null) Spacer(Modifier.height(4.dp))
                         StatusBadge(
-                            label = "刮削失败",
+                            label = strings.getString(R.string.scrape_failed),
                             modifier = Modifier,
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                         )
@@ -859,7 +871,7 @@ private fun WorkGridCard(
                 )
                 AssistChip(
                     onClick = {},
-                    label = { Text("已失效", style = MaterialTheme.typography.labelMedium) },
+                    label = { Text(strings.getString(R.string.missing), style = MaterialTheme.typography.labelMedium) },
                     modifier = Modifier.align(Alignment.Center),
                     colors = AssistChipDefaults.assistChipColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -868,7 +880,7 @@ private fun WorkGridCard(
                 CoverActionButton(
                     onClick = onRemove,
                     icon = Icons.Outlined.Delete,
-                    contentDescription = "移除",
+                    contentDescription = strings.getString(R.string.remove),
                     modifier = Modifier.align(Alignment.BottomEnd),
                 )
             } else {
@@ -879,7 +891,7 @@ private fun WorkGridCard(
                     } else {
                         Icons.Outlined.CloudDownload
                     },
-                    contentDescription = "刮削",
+                    contentDescription = strings.getString(R.string.scrape),
                     modifier = Modifier.align(Alignment.BottomEnd),
                     enabled = !scraping,
                 )
@@ -972,6 +984,7 @@ private fun WorkListRow(
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?,
 ) {
+    val strings = LocalResources.current
     val greyed = item.missing
     val contentColor = if (greyed) {
         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -1040,13 +1053,13 @@ private fun WorkListRow(
         if (greyed) {
             AssistChip(
                 onClick = {},
-                label = { Text("已失效", style = MaterialTheme.typography.labelMedium) },
+                label = { Text(strings.getString(R.string.missing), style = MaterialTheme.typography.labelMedium) },
                 colors = AssistChipDefaults.assistChipColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                 ),
             )
             Spacer(Modifier.width(4.dp))
-            TextButton(onClick = onRemove) { Text("移除") }
+            TextButton(onClick = onRemove) { Text(strings.getString(R.string.remove)) }
         } else {
             LibraryScrapeButton(item.scrapeStatus, busy, onClick = { onScrape(item) })
         }
@@ -1055,13 +1068,14 @@ private fun WorkListRow(
 
 @Composable
 internal fun LibraryScrapeButton(status: ScrapeStatus, busy: Boolean, onClick: () -> Unit) {
+    val strings = LocalResources.current
     IconButton(onClick = onClick, enabled = !busy) {
         if (busy) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         } else {
             Icon(
                 if (status == ScrapeStatus.OK) Icons.Outlined.RefreshOutlined else Icons.Outlined.CloudDownload,
-                contentDescription = "刮削",
+                contentDescription = strings.getString(R.string.scrape),
                 tint = if (status == ScrapeStatus.FAILED) {
                     MaterialTheme.colorScheme.error
                 } else {
@@ -1170,15 +1184,15 @@ data class LibraryUiState(
 
 /** Task 13 library sort menu label for an order mode. */
 internal fun WorkOrder.label(): String = when (this) {
-    WorkOrder.ID -> "编号"
-    WorkOrder.RELEASE_DATE -> "发售日期"
-    WorkOrder.RATING -> "评分"
-    WorkOrder.DL_COUNT -> "销量"
-    WorkOrder.REVIEW_COUNT -> "评论数"
-    WorkOrder.PRICE -> "价格"
-    WorkOrder.RATE_AVERAGE_2DP -> "均价"
-    WorkOrder.TITLE_SORT_KEY -> "标题"
-    WorkOrder.RANDOM -> "随机"
+    WorkOrder.ID -> appString(R.string.work_id)
+    WorkOrder.RELEASE_DATE -> appString(R.string.release_date)
+    WorkOrder.RATING -> appString(R.string.rating)
+    WorkOrder.DL_COUNT -> appString(R.string.sales)
+    WorkOrder.REVIEW_COUNT -> appString(R.string.reviews_count)
+    WorkOrder.PRICE -> appString(R.string.price)
+    WorkOrder.RATE_AVERAGE_2DP -> appString(R.string.average_price)
+    WorkOrder.TITLE_SORT_KEY -> appString(R.string.title)
+    WorkOrder.RANDOM -> appString(R.string.random)
 }
 
 /**
@@ -1216,11 +1230,12 @@ internal fun SortMenu(
     onSelect: (WorkOrder, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalResources.current
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         IconButton(onClick = { expanded = true }) {
             Box {
-                Icon(Icons.Filled.SwapVert, contentDescription = "排序")
+                Icon(Icons.Filled.SwapVert, contentDescription = strings.getString(R.string.sort))
                 if (order != WorkOrder.ID || descending) {
                     Box(
                         Modifier
@@ -1259,7 +1274,7 @@ internal fun SortMenu(
             }
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text(if (descending) "降序（点击改为升序）" else "升序（点击改为降序）") },
+                text = { Text(if (descending) strings.getString(R.string.sort_desc_toggle) else strings.getString(R.string.sort_asc_toggle)) },
                 enabled = order != WorkOrder.RANDOM,
                 onClick = {
                     expanded = false
@@ -1284,11 +1299,12 @@ internal fun FilterMenu(
     onSelect: (WorkFilter?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalResources.current
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         IconButton(onClick = { expanded = true }) {
             Box {
-                Icon(Icons.Filled.FilterList, contentDescription = "筛选")
+                Icon(Icons.Filled.FilterList, contentDescription = strings.getString(R.string.filter))
                 if (filter != null) {
                     Box(
                         Modifier
@@ -1305,7 +1321,7 @@ internal fun FilterMenu(
             onDismissRequest = { expanded = false },
         ) {
             DropdownMenuItem(
-                text = { Text("全部") },
+                text = { Text(strings.getString(R.string.all)) },
                 trailingIcon = if (filter == null) {
                     { Icon(Icons.Filled.Check, contentDescription = null) }
                 } else {
@@ -1317,7 +1333,7 @@ internal fun FilterMenu(
                 },
             )
             DropdownMenuItem(
-                text = { Text("已评分") },
+                text = { Text(strings.getString(R.string.rated)) },
                 trailingIcon = if (filter == WorkFilter.Rated) {
                     { Icon(Icons.Filled.Check, contentDescription = null) }
                 } else {
@@ -1331,7 +1347,7 @@ internal fun FilterMenu(
             HorizontalDivider()
             ProgressState.entries.forEach { state ->
                 DropdownMenuItem(
-                    text = { Text("进度：${state.uiLabel()}") },
+                    text = { Text(strings.getString(R.string.progress_filter, state.uiLabel())) },
                     trailingIcon = if (filter == WorkFilter.Progress(state)) {
                         { Icon(Icons.Filled.Check, contentDescription = null) }
                     } else {
@@ -1346,7 +1362,7 @@ internal fun FilterMenu(
             HorizontalDivider()
             (listOf<AgeRating?>(null) + AgeRating.entries).forEach { rating ->
                 DropdownMenuItem(
-                    text = { Text("分级：${rating?.label ?: "未分级"}") },
+                    text = { Text(strings.getString(R.string.age_filter, rating?.uiLabel() ?: strings.getString(R.string.unrated_age))) },
                     trailingIcon = if (filter == WorkFilter.Age(rating)) {
                         { Icon(Icons.Filled.Check, contentDescription = null) }
                     } else {

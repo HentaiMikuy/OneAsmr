@@ -20,12 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.oneasmr.app.R
 import com.oneasmr.app.data.local.ProgressState
 import com.oneasmr.app.data.local.ScrapeStatus
 import com.oneasmr.app.data.local.WorkListItem
@@ -52,6 +54,7 @@ internal fun WorkListRow(
     scrapingWorkId: String? = null,
     showActions: Boolean = true,
 ) {
+    val strings = LocalResources.current
     val greyed = item.missing
     val contentColor = if (greyed) {
         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -121,14 +124,14 @@ internal fun WorkListRow(
             Spacer(Modifier.width(8.dp))
             AssistChip(
                 onClick = {},
-                label = { Text("已失效", style = MaterialTheme.typography.labelMedium) },
+                label = { Text(strings.getString(R.string.missing), style = MaterialTheme.typography.labelMedium) },
                 colors = AssistChipDefaults.assistChipColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                 ),
             )
             if (showActions) {
                 Spacer(Modifier.width(4.dp))
-                TextButton(onClick = { onRemove(item) }) { Text("移除") }
+                TextButton(onClick = { onRemove(item) }) { Text(strings.getString(R.string.remove)) }
             }
         } else if (showActions) {
             Spacer(Modifier.width(8.dp))
@@ -148,22 +151,23 @@ internal fun ScrapeRowActions(
     scrapingWorkId: String?,
     onScrape: (WorkListItem) -> Unit,
 ) {
+    val strings = LocalResources.current
     val busy = scrapingWorkId == item.id
     val buttonLabel = when (item.scrapeStatus) {
-        ScrapeStatus.OK -> "重新刮削"
-        ScrapeStatus.FAILED -> "重试"
-        ScrapeStatus.NOT_SCRAPED -> "刮削"
+        ScrapeStatus.OK -> strings.getString(R.string.scrape_again)
+        ScrapeStatus.FAILED -> strings.getString(R.string.retry)
+        ScrapeStatus.NOT_SCRAPED -> strings.getString(R.string.scrape)
     }
     when (item.scrapeStatus) {
         ScrapeStatus.OK -> Unit
         ScrapeStatus.NOT_SCRAPED -> {
-            AssistChip(onClick = {}, label = { Text("未刮削", style = MaterialTheme.typography.labelMedium) })
+            AssistChip(onClick = {}, label = { Text(strings.getString(R.string.not_scraped), style = MaterialTheme.typography.labelMedium) })
             Spacer(Modifier.width(4.dp))
         }
         ScrapeStatus.FAILED -> {
             AssistChip(
                 onClick = {},
-                label = { Text("刮削失败", style = MaterialTheme.typography.labelMedium) },
+                label = { Text(strings.getString(R.string.scrape_failed), style = MaterialTheme.typography.labelMedium) },
                 colors = AssistChipDefaults.assistChipColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                 ),

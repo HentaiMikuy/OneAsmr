@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.DownloadManager
 import android.content.Context
 import androidx.core.content.FileProvider
+import com.oneasmr.app.AppLanguage
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.first
@@ -22,7 +23,7 @@ import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowDownloadManager.ShadowRequest
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
+@Config(sdk = [34], qualifiers = "zh-rCN", application = Application::class)
 class SystemUpdateDownloaderTest {
     private lateinit var context: Context
     private lateinit var manager: DownloadManager
@@ -31,6 +32,7 @@ class SystemUpdateDownloaderTest {
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
+        AppLanguage.refresh(context)
         manager = context.getSystemService(DownloadManager::class.java)
         context.getSharedPreferences("update_download", Context.MODE_PRIVATE).edit().clear().commit()
     }

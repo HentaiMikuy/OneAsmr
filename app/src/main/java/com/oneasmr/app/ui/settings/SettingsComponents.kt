@@ -40,9 +40,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.oneasmr.app.R
 
 /*
  * Building blocks of the grouped-card settings page: every section is a
@@ -239,7 +241,7 @@ internal fun <T> SettingsSegmentedChoice(
                 onClick = { onSelect(option) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
             ) {
-                Text(label(option), maxLines = 1)
+                Text(label(option), maxLines = 2, textAlign = TextAlign.Center)
             }
         }
     }
@@ -262,16 +264,17 @@ internal fun SettingsSearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalResources.current
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.fillMaxWidth(),
-        placeholder = { Text("搜索设置项") },
+        placeholder = { Text(strings.getString(R.string.settings_search)) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {
             {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = "清空")
+                    Icon(Icons.Filled.Close, contentDescription = strings.getString(R.string.clear_input))
                 }
             }
         } else {
@@ -374,6 +377,7 @@ internal fun SettingsBanner(
 /** Shown when the search query matches nothing. */
 @Composable
 internal fun SettingsEmptySearch(query: String, modifier: Modifier = Modifier) {
+    val strings = LocalResources.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -388,7 +392,7 @@ internal fun SettingsEmptySearch(query: String, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            text = "没有找到与「$query」相关的设置",
+            text = strings.getString(R.string.settings_no_results, query),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

@@ -55,7 +55,7 @@ import org.robolectric.annotation.Config
  * — no real-time waits, per the repo flake convention.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "zh-rCN")
 class ScrapeViewModelTest {
 
     @get:Rule

@@ -2,12 +2,16 @@ package com.oneasmr.app.ui.library
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.ScrapeStatus
 import com.oneasmr.app.data.local.WorkDao
 import com.oneasmr.app.data.local.settings.SettingsStore
 import com.oneasmr.app.data.repository.BatchPhase
 import com.oneasmr.app.data.repository.BatchScrapeState
+import com.oneasmr.app.data.repository.ScrapeOutcome
 import com.oneasmr.app.data.repository.ScrapeRepository
+import com.oneasmr.app.ui.common.scrapeMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -104,15 +108,10 @@ class ScrapeViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         scrapingWorkIds = it.scrapingWorkIds - nextWorkId,
-                        singleMessage = when (outcome) {
-                            is com.oneasmr.app.data.repository.ScrapeOutcome.Success ->
-                                "刮削成功：${outcome.rjCode}"
-                            is com.oneasmr.app.data.repository.ScrapeOutcome.Failed ->
-                                "刮削失败：${failureLabel(outcome.kind)}"
-                        },
+                        singleMessage = outcome.scrapeMessage(),
                         // 只有成功才改库,版本号也随之 +1(失败不触发列表刷新)。
                         completedVersion = it.completedVersion +
-                            (if (outcome is com.oneasmr.app.data.repository.ScrapeOutcome.Success) 1 else 0),
+                            (if (outcome is ScrapeOutcome.Success) 1 else 0),
                     )
                 }
             }
@@ -128,7 +127,8 @@ class ScrapeViewModel @Inject constructor(
                 .map { it.id }
             if (targets.isEmpty()) {
                 _uiState.update {
-                    it.copy(batchNotice = if (target == BatchTarget.FAILED) "没有刮削失败的作品" else "没有未刮削的作品")
+                    val notice = if (target == BatchTarget.FAILED) R.string.no_failed_scrapes else R.string.no_missing_scrapes
+                    it.copy(batchNotice = appString(notice))
                 }
                 return@launch
             }
@@ -162,13 +162,4 @@ class ScrapeViewModel @Inject constructor(
 
     /** Reads the current override synchronously for the debug dialog's initial value. */
     fun currentScraperBaseUrlOverride(): String = scraperBaseUrlOverride.value
-
-    private fun failureLabel(kind: com.oneasmr.app.data.remote.dlsite.DlsiteScrapeException.Kind?): String =
-        when (kind) {
-            com.oneasmr.app.data.remote.dlsite.DlsiteScrapeException.Kind.NETWORK -> "网络错误"
-            com.oneasmr.app.data.remote.dlsite.DlsiteScrapeException.Kind.NOT_FOUND -> "作品不存在(404)"
-            com.oneasmr.app.data.remote.dlsite.DlsiteScrapeException.Kind.BLOCKED -> "被反爬拦截(403)"
-            com.oneasmr.app.data.remote.dlsite.DlsiteScrapeException.Kind.PARSE_ERROR -> "页面解析失败"
-            null -> "未知错误"
-        }
 }

@@ -1,5 +1,6 @@
 package com.oneasmr.app
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.oneasmr.app.data.local.settings.SettingsStore
 import com.oneasmr.app.data.local.settings.ContentSafetySettings
@@ -86,8 +88,13 @@ class MainActivity : ComponentActivity() {
      */
     private val launchAnimationSetting = mutableStateOf<Boolean?>(null)
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.localizedContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLanguage.refresh(applicationContext)
         deepLinkIntent = intent
         // 冷启动动画覆盖的是品牌深蓝底：动画期间强制浅色状态栏/导航栏图标，
         // 否则浅色模式下深色图标压在深蓝上几乎不可见（平台启动窗口用的是
@@ -224,16 +231,12 @@ class MainActivity : ComponentActivity() {
         settingsStore: SettingsStore,
         onChoiceMade: () -> Unit,
     ) {
+        val strings = LocalResources.current
         val scope = rememberCoroutineScope()
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("启用 NSFW 模式？") },
-            text = {
-                Text(
-                    "启用后完整显示全部作品的封面与曲名。" +
-                        "不启用将进入安全模式：未分级、R15 与 R18 作品的封面与曲名会被隐藏，适合公共场合。",
-                )
-            },
+            title = { Text(strings.getString(R.string.nsfw_prompt)) },
+            text = { Text(strings.getString(R.string.nsfw_prompt_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -243,7 +246,7 @@ class MainActivity : ComponentActivity() {
                             settingsStore.setNsfwChoiceAsked()
                         }
                     },
-                ) { Text("启用") }
+                ) { Text(strings.getString(R.string.enable)) }
             },
             dismissButton = {
                 TextButton(
@@ -254,7 +257,7 @@ class MainActivity : ComponentActivity() {
                             settingsStore.setNsfwChoiceAsked()
                         }
                     },
-                ) { Text("不启用") }
+                ) { Text(strings.getString(R.string.keep_off)) }
             },
         )
     }
@@ -265,16 +268,12 @@ class MainActivity : ComponentActivity() {
         settingsStore: SettingsStore,
         onHandled: () -> Unit,
     ) {
+        val strings = LocalResources.current
         val scope = rememberCoroutineScope()
         AlertDialog(
             onDismissRequest = onHandled,
-            title = { Text("当前处于 NSFW 模式") },
-            text = {
-                Text(
-                    "所有作品的封面与曲名都会完整显示。是否需要关闭 NSFW 模式，" +
-                        "或切换为隐藏所有作品封面与曲名的绝对限制模式？",
-                )
-            },
+            title = { Text(strings.getString(R.string.nsfw_active)) },
+            text = { Text(strings.getString(R.string.nsfw_reminder)) },
             confirmButton = {
                 Column(horizontalAlignment = Alignment.End) {
                     TextButton(
@@ -282,14 +281,14 @@ class MainActivity : ComponentActivity() {
                             onHandled()
                             scope.launch { settingsStore.setAbsoluteRestrictionEnabled(true) }
                         },
-                    ) { Text("切换为绝对限制") }
+                    ) { Text(strings.getString(R.string.restrict_all)) }
                     TextButton(
                         onClick = {
                             onHandled()
                             scope.launch { settingsStore.setNsfwEnabled(false) }
                         },
-                    ) { Text("关闭 NSFW 模式") }
-                    TextButton(onClick = onHandled) { Text("保持当前模式") }
+                    ) { Text(strings.getString(R.string.disable_nsfw)) }
+                    TextButton(onClick = onHandled) { Text(strings.getString(R.string.keep_mode)) }
                 }
             },
         )

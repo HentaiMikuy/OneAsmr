@@ -11,20 +11,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
+import com.oneasmr.app.data.local.AgeRating
 import com.oneasmr.app.data.local.ProgressState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Chinese label for the six listening states (kikoeru semantics, plan Task 15). */
+internal fun AgeRating.uiLabel(): String = when (this) {
+    AgeRating.ALL_AGES -> appString(R.string.all_ages)
+    AgeRating.R15, AgeRating.R18 -> name
+}
+
+/** Localized label for the six listening states (kikoeru semantics, plan Task 15). */
 internal fun ProgressState.uiLabel(): String = when (this) {
-    ProgressState.none -> "无"
-    ProgressState.marked -> "已标记"
-    ProgressState.listening -> "收听中"
-    ProgressState.listened -> "已听完"
-    ProgressState.replay -> "重听中"
-    ProgressState.postponed -> "搁置"
+    ProgressState.none -> appString(R.string.progress_none)
+    ProgressState.marked -> appString(R.string.progress_marked)
+    ProgressState.listening -> appString(R.string.progress_listening)
+    ProgressState.listened -> appString(R.string.progress_finished)
+    ProgressState.replay -> appString(R.string.progress_relistening)
+    ProgressState.postponed -> appString(R.string.progress_postponed)
 }
 
 /**
@@ -41,12 +50,13 @@ internal fun RatingStars(
     filledColor: Color = MaterialTheme.colorScheme.tertiary,
     emptyColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
+    val strings = LocalResources.current
     Row {
         for (i in 1..5) {
             val filled = rating != null && i <= rating
             Icon(
                 imageVector = if (filled) Icons.Filled.Star else Icons.Outlined.Star,
-                contentDescription = "$i 星",
+                contentDescription = strings.getString(R.string.star_count, i),
                 tint = if (filled) filledColor else emptyColor,
                 modifier = Modifier
                     .size(32.dp)

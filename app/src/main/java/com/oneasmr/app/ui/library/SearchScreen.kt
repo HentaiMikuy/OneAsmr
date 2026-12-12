@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -63,6 +64,8 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.KeySpec
 import com.oneasmr.app.data.local.WorkDao
 import com.oneasmr.app.data.local.WorkListItem
@@ -237,6 +240,7 @@ fun SearchScreen(
     viewModel: SearchViewModel = hiltViewModel(),
     scrapeViewModel: ScrapeViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.queryText.collectAsStateWithLifecycle()
     val recent by viewModel.recentSearches.collectAsStateWithLifecycle()
@@ -260,7 +264,7 @@ fun SearchScreen(
             .safeDrawingPadding(),
     ) {
         Text(
-            "搜索",
+            strings.getString(R.string.search),
             style = MaterialTheme.typography.displaySmall,
             maxLines = 1,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
@@ -279,16 +283,16 @@ fun SearchScreen(
                 modifier = Modifier.weight(1f),
                 placeholder = {
                     val hint = when (state.scope) {
-                        WorkSearchScope.ALL -> "搜索作品"
-                        WorkSearchScope.VA -> "输入声优名"
-                        else -> "输入${state.scope.label()}"
+                        WorkSearchScope.ALL -> strings.getString(R.string.search_works)
+                        WorkSearchScope.VA -> strings.getString(R.string.enter_voice_actor)
+                        else -> strings.getString(R.string.search_field_hint, state.scope.label())
                     }
                     Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 trailingIcon = if (query.isNotEmpty()) {
                     {
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
-                            Icon(Icons.Filled.Close, contentDescription = "清空")
+                            Icon(Icons.Filled.Close, contentDescription = strings.getString(R.string.clear_input))
                         }
                     }
                 } else {
@@ -323,7 +327,7 @@ fun SearchScreen(
                 if (direct != null) {
                     Column(Modifier.fillMaxWidth()) {
                         Text(
-                            "编号直查命中",
+                            strings.getString(R.string.code_match),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -337,16 +341,16 @@ fun SearchScreen(
                             title = null, message = null, loading = true,
                         )
                         itemCount == 0 -> CenteredMessage(
-                            title = "没有找到与「${state.query}」相关的作品",
+                            title = strings.getString(R.string.no_search_results, state.query),
                             message = if (state.scope == WorkSearchScope.ALL) {
-                                "试试其他关键词或作品编号。"
+                                strings.getString(R.string.search_other_term)
                             } else {
-                                "试试其他关键词，或将搜索范围切换为「全部」。"
+                                strings.getString(R.string.search_other_scope)
                             },
                         )
                         else -> {
                             Text(
-                                "搜索结果（按当前排序）",
+                                strings.getString(R.string.search_results),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -377,30 +381,38 @@ fun SearchScreen(
 }
 
 private fun WorkSearchScope.label(): String = when (this) {
-    WorkSearchScope.ALL -> "全部"
-    WorkSearchScope.VA -> "声优"
-    WorkSearchScope.TITLE -> "标题"
-    WorkSearchScope.CODE -> "作品编号"
-    WorkSearchScope.CIRCLE -> "社团"
-    WorkSearchScope.TAG -> "标签"
+    WorkSearchScope.ALL -> appString(R.string.all)
+    WorkSearchScope.VA -> appString(R.string.voice_actor)
+    WorkSearchScope.TITLE -> appString(R.string.title)
+    WorkSearchScope.CODE -> appString(R.string.work_code)
+    WorkSearchScope.CIRCLE -> appString(R.string.circle)
+    WorkSearchScope.TAG -> appString(R.string.tag)
 }
 
 @Composable
 private fun SearchScopeMenu(scope: WorkSearchScope, onSelect: (WorkSearchScope) -> Unit) {
+    val strings = LocalResources.current
     var expanded by remember { mutableStateOf(false) }
     Box {
         Surface(
             onClick = { expanded = true },
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.semantics { contentDescription = "搜索范围，${scope.label()}" },
+            modifier = Modifier.semantics { contentDescription = strings.getString(R.string.search_scope, scope.label()) },
         ) {
             Row(
                 modifier = Modifier.heightIn(min = 56.dp).padding(start = 14.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // 保持两字宽，切换到作品编号时也不挤压输入框。
-                Text(if (scope == WorkSearchScope.CODE) "编号" else scope.label(), maxLines = 1)
+                // 短标签为输入框留出空间，下拉菜单中始终显示全称。
+                Text(
+                    when (scope) {
+                        WorkSearchScope.CODE -> strings.getString(R.string.work_id)
+                        WorkSearchScope.VA -> strings.getString(R.string.voice_actor_short)
+                        else -> scope.label()
+                    },
+                    maxLines = 1,
+                )
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
             }
         }
@@ -409,7 +421,7 @@ private fun SearchScopeMenu(scope: WorkSearchScope, onSelect: (WorkSearchScope) 
                 DropdownMenuItem(
                     text = { Text(option.label()) },
                     trailingIcon = if (option == scope) {
-                        { Icon(Icons.Filled.Check, contentDescription = "已选中") }
+                        { Icon(Icons.Filled.Check, contentDescription = strings.getString(R.string.selected)) }
                     } else {
                         null
                     },
@@ -426,22 +438,23 @@ private fun SearchScopeMenu(scope: WorkSearchScope, onSelect: (WorkSearchScope) 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecentSearches(terms: List<String>, onPick: (String) -> Unit, onClear: () -> Unit) {
+    val strings = LocalResources.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         if (terms.isEmpty()) {
             Text(
-                "输入一个字就能搜索。点击左侧菜单，可按声优、标题、作品编号、社团或标签查找。",
+                strings.getString(R.string.search_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "最近搜索",
+                    strings.getString(R.string.recent_searches),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onClear) { Text("清除") }
+                TextButton(onClick = onClear) { Text(strings.getString(R.string.clear)) }
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

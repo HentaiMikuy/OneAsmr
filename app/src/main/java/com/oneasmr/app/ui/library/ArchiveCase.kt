@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -51,6 +52,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.WorkListItem
 import com.oneasmr.app.data.repository.CoverStore
 import com.oneasmr.app.data.repository.CoverType
@@ -121,7 +124,7 @@ private fun WorkListItem.spineTitle(): String {
     return sequenceOf(title, folderName)
         .map { it.trim().replace(catalogAffix, "").trim() }
         .firstOrNull { it.isNotEmpty() }
-        ?: "暂无作品名"
+        ?: appString(R.string.untitled)
 }
 
 /**
@@ -146,6 +149,7 @@ internal fun ArchiveCase(
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?,
 ) {
+    val strings = LocalResources.current
     val spineTitle = remember(item) { item?.spineTitle().orEmpty() }
     val tone = rememberArchiveTone(item, coverStore)
     val cloth by animateColorAsState(tone.cloth(colors.night, item?.missing == true), tween(500), label = "cloth")
@@ -191,7 +195,7 @@ internal fun ArchiveCase(
                 scaleY = lift
                 translationY = -6f * turn * unit.toPx()
             }
-            .clickable(enabled = item != null, onClickLabel = if (selected) "打开作品详情" else "抽取档案", onClick = onClick)
+            .clickable(enabled = item != null, onClickLabel = if (selected) strings.getString(R.string.open_details) else strings.getString(R.string.pull_record), onClick = onClick)
             .semantics { if (item != null) contentDescription = spineTitle },
     ) { measurables, constraints ->
         val width = constraints.maxWidth

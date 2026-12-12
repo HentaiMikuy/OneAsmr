@@ -1,5 +1,6 @@
 package com.oneasmr.app.player
 
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -27,8 +28,10 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import com.oneasmr.app.AppLanguage
 import com.oneasmr.app.MainActivity
 import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.KeySpec
 import com.oneasmr.app.data.local.ListeningSessionDao
 import com.oneasmr.app.data.local.PlaybackStateDao
@@ -52,8 +55,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -189,11 +193,7 @@ class PlaybackService : MediaSessionService() {
             scope = serviceScope,
         ).apply { start(::listeningStatsSnapshot) }
         registerDebugSleepTimerHook()
-        notificationProvider = DefaultMediaNotificationProvider.Builder(this)
-            .setChannelId(NOTIFICATION_CHANNEL_ID)
-            .setChannelName(R.string.playback_channel_name)
-            .build()
-        setMediaNotificationProvider(notificationProvider)
+        configureNotifications()
 
         mediaSession = MediaSession.Builder(this, player)
             .setCallback(SessionCallback())
@@ -225,7 +225,33 @@ class PlaybackService : MediaSessionService() {
                 refreshSessionContentSafety()
             }
         }
+        serviceScope.launch {
+            AppLanguage.locale.drop(1).collect {
+                configureNotifications()
+                updateButtonLabels()
+                broadcastSleepTimerState()
+                refreshSessionContentSafety()
+            }
+        }
         restoreSession()
+    }
+
+    private fun configureNotifications() {
+        val context = AppLanguage.localizedContext(this)
+        val manager = getSystemService(NotificationManager::class.java)
+        // Reuse the existing channel so the listener's notification settings survive.
+        manager?.getNotificationChannel(NOTIFICATION_CHANNEL_ID)?.let { channel ->
+            val localizedName = context.getString(R.string.playback_channel_name)
+            if (channel.name != localizedName) {
+                channel.name = localizedName
+                manager.createNotificationChannel(channel)
+            }
+        }
+        notificationProvider = DefaultMediaNotificationProvider.Builder(context)
+            .setChannelId(NOTIFICATION_CHANNEL_ID)
+            .setChannelName(R.string.playback_channel_name)
+            .build()
+        setMediaNotificationProvider(notificationProvider)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -372,12 +398,12 @@ class PlaybackService : MediaSessionService() {
 
     /** Countdown display while active, idle label otherwise. */
     private fun sleepTimerButtonLabel(): String =
-        if (sleepTimer.state.value.active) "睡眠 ${sleepTimer.state.value.display}" else getString(R.string.player_action_sleep_timer)
+        if (sleepTimer.state.value.active) appString(R.string.sleep_active, sleepTimer.state.value.display) else appString(R.string.player_action_sleep_timer)
 
     /** "标记进度：收听中" for the current work; plain label when idle. */
     private fun progressButtonLabel(progress: ProgressState?): String = progress?.let {
-        getString(R.string.player_action_progress_fmt, progressLabel(it))
-    } ?: getString(R.string.player_action_progress)
+        appString(R.string.player_action_progress_fmt, progressLabel(it))
+    } ?: appString(R.string.player_action_progress)
 
     /**
      * Rebuilds both custom buttons with current labels and re-renders.
@@ -1128,10 +1154,10 @@ class PlaybackService : MediaSessionService() {
 
 /** Human label of one progress state for the notification button. */
 private fun progressLabel(state: ProgressState): String = when (state) {
-    ProgressState.none -> "无"
-    ProgressState.marked -> "已标记"
-    ProgressState.listening -> "收听中"
-    ProgressState.listened -> "已听完"
-    ProgressState.replay -> "回听中"
-    ProgressState.postponed -> "搁置"
+    ProgressState.none -> appString(R.string.progress_none)
+    ProgressState.marked -> appString(R.string.progress_marked)
+    ProgressState.listening -> appString(R.string.progress_listening)
+    ProgressState.listened -> appString(R.string.progress_finished)
+    ProgressState.replay -> appString(R.string.progress_replaying)
+    ProgressState.postponed -> appString(R.string.progress_postponed)
 }

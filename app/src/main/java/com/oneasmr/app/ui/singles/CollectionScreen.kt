@@ -1,5 +1,6 @@
 package com.oneasmr.app.ui.singles
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -35,6 +37,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.oneasmr.app.R
 import com.oneasmr.app.data.local.Collection
 import com.oneasmr.app.data.local.CollectionDao
 import com.oneasmr.app.data.local.KeySpec
@@ -157,6 +160,7 @@ fun CollectionScreen(
     onBack: () -> Unit,
     viewModel: CollectionViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf(false) }
@@ -176,17 +180,17 @@ fun CollectionScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.getString(R.string.back))
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    collection?.name ?: "",
+                    collection?.displayName(strings).orEmpty(),
                     style = MaterialTheme.typography.headlineSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "${state.files.size} 个文件",
+                    strings.getString(R.string.file_count, state.files.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -195,18 +199,18 @@ fun CollectionScreen(
             if (collection != null && !collection.isSystem) {
                 Box {
                     IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "收藏夹操作")
+                        Icon(Icons.Filled.MoreVert, contentDescription = strings.getString(R.string.collection_actions))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(
-                            text = { Text("重命名") },
+                            text = { Text(strings.getString(R.string.rename)) },
                             onClick = {
                                 menu = false
                                 renameDialog = true
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("删除收藏夹") },
+                            text = { Text(strings.getString(R.string.delete_collection)) },
                             onClick = {
                                 menu = false
                                 deleteDialog = true
@@ -225,10 +229,10 @@ fun CollectionScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Spacer(Modifier.height(48.dp))
-                Text("这个收藏夹还是空的", style = MaterialTheme.typography.titleMedium)
+                Text(strings.getString(R.string.collection_empty), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "在单档列表里用爱心或「加入收藏夹…」把文件收进来。",
+                    strings.getString(R.string.collection_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -240,7 +244,7 @@ fun CollectionScreen(
                 onOpenFile = onOpenFile,
                 onToggleFavorite = viewModel::toggleFavorite,
                 overflowActions = { row ->
-                    listOf(RowAction("从本夹移除") { viewModel.removeFromCollection(row.file) })
+                    listOf(RowAction(strings.getString(R.string.remove_from_collection)) { viewModel.removeFromCollection(row.file) })
                 },
             )
         }
@@ -250,13 +254,13 @@ fun CollectionScreen(
         var name by remember { mutableStateOf(collection.name) }
         AlertDialog(
             onDismissRequest = { renameDialog = false },
-            title = { Text("重命名收藏夹") },
+            title = { Text(strings.getString(R.string.rename_collection)) },
             text = {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text("名称") },
+                    label = { Text(strings.getString(R.string.name)) },
                 )
             },
             confirmButton = {
@@ -266,16 +270,16 @@ fun CollectionScreen(
                         renameDialog = false
                     },
                     enabled = name.isNotBlank(),
-                ) { Text("保存") }
+                ) { Text(strings.getString(R.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { renameDialog = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { renameDialog = false }) { Text(strings.getString(R.string.cancel)) } },
         )
     }
     if (deleteDialog && collection != null) {
         AlertDialog(
             onDismissRequest = { deleteDialog = false },
-            title = { Text("删除收藏夹？") },
-            text = { Text("仅删除「${collection.name}」这个夹子,夹内文件仍留在单档库。") },
+            title = { Text(strings.getString(R.string.delete_collection_title)) },
+            text = { Text(strings.getString(R.string.delete_collection_message, collection.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -283,9 +287,13 @@ fun CollectionScreen(
                         viewModel.delete()
                         onBack()
                     },
-                ) { Text("删除") }
+                ) { Text(strings.getString(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleteDialog = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { deleteDialog = false }) { Text(strings.getString(R.string.cancel)) } },
         )
     }
 }
+
+/** Only the built-in favorites collection has a translated name. */
+internal fun Collection.displayName(resources: Resources): String =
+    if (isSystem) resources.getString(R.string.favorites) else name

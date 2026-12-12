@@ -1,6 +1,7 @@
 package com.oneasmr.app
 
 import android.app.Application
+import android.content.res.Configuration
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.oneasmr.app.data.update.UpdateCache
@@ -42,9 +43,15 @@ class OneAsmrApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLanguage.initialize(this)
         SingletonImageLoader.setSafe { imageLoader }
         appScope.launch {
             updateCache.publish(updateRepository.checkForUpdate())
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        AppLanguage.refresh(this)
     }
 }

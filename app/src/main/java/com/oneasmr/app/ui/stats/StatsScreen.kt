@@ -31,12 +31,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.oneasmr.app.AppLanguage
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.ListeningSession
 import com.oneasmr.app.data.stats.DailyListening
 import com.oneasmr.app.data.stats.ListeningStatsReport
@@ -55,6 +59,7 @@ import kotlin.math.roundToInt
 fun StatsScreen(
     viewModel: StatsViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val bottomClusterHeight = LocalBottomClusterHeight.current
 
@@ -68,9 +73,9 @@ fun StatsScreen(
             .safeDrawingPadding(),
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text("收听统计", style = MaterialTheme.typography.displaySmall)
+            Text(strings.getString(R.string.listening_stats), style = MaterialTheme.typography.displaySmall)
             Text(
-                "播放后自动记录，统计数据仅保存在本机",
+                strings.getString(R.string.stats_privacy),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -101,6 +106,7 @@ private fun StatsLoadingState(
     bottomClusterHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalResources.current
     Column(
         modifier
             .fillMaxWidth()
@@ -112,7 +118,7 @@ private fun StatsLoadingState(
         CircularProgressIndicator()
         Spacer(Modifier.height(16.dp))
         Text(
-            "正在加载收听统计…",
+            strings.getString(R.string.stats_loading),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -124,6 +130,7 @@ private fun StatsEmptyState(
     bottomClusterHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalResources.current
     Column(
         modifier
             .fillMaxWidth()
@@ -140,10 +147,10 @@ private fun StatsEmptyState(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(12.dp))
-        Text("还没有收听记录", style = MaterialTheme.typography.headlineSmall)
+        Text(strings.getString(R.string.stats_empty), style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(8.dp))
         Text(
-            "开始播放作品或单档后，这里会自动统计收听时长、播放次数和常听内容。",
+            strings.getString(R.string.stats_empty_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -157,6 +164,7 @@ private fun StatsContent(
     bottomClusterHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalResources.current
     Column(
         modifier
             .fillMaxSize()
@@ -178,8 +186,7 @@ private fun StatsContent(
         RecentListeningCard(report.recent.take(5))
         Spacer(Modifier.height(16.dp))
         Text(
-            "统计口径：仅计算本机实际播放，暂停和缓冲不计时长；播放次数按连续播放区间计数，" +
-                "单曲循环不重复计次。历史从本功能启用后开始记录。",
+            strings.getString(R.string.stats_rule),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -188,29 +195,30 @@ private fun StatsContent(
 
 @Composable
 private fun StatsSummaryCards(report: ListeningStatsReport) {
+    val strings = LocalResources.current
     Column {
-        Text("有记录以来", style = MaterialTheme.typography.titleMedium)
+        Text(strings.getString(R.string.all_time), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SummaryCard(
-                label = "总收听时长",
+                label = strings.getString(R.string.listening_time),
                 value = formatListeningDuration(report.totalDurationMs),
-                detail = "今天 ${formatListeningDuration(report.todayDurationMs)}",
+                detail = strings.getString(R.string.today_time, formatListeningDuration(report.todayDurationMs)),
                 modifier = Modifier.weight(1f),
             )
             SummaryCard(
-                label = "播放次数",
-                value = "${report.playCount.coerceAtLeast(0)} 次",
-                detail = "最近 7 天 ${formatListeningDuration(report.weekDurationMs)}",
+                label = strings.getString(R.string.play_count),
+                value = strings.getString(R.string.plays_value, report.playCount.coerceAtLeast(0)),
+                detail = strings.getString(R.string.week_time, formatListeningDuration(report.weekDurationMs)),
                 modifier = Modifier.weight(1f),
             )
             SummaryCard(
-                label = "收听作品数",
-                value = "${report.workCount.coerceAtLeast(0)} 部",
-                detail = "活跃 ${report.activeDayCount.coerceAtLeast(0)} 天",
+                label = strings.getString(R.string.works_played),
+                value = strings.getString(R.string.works_value, report.workCount.coerceAtLeast(0)),
+                detail = strings.getString(R.string.active_days, report.activeDayCount.coerceAtLeast(0)),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -234,7 +242,7 @@ private fun SummaryCard(
                 label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(8.dp))
@@ -263,12 +271,13 @@ private fun DailyTrendCard(
     daily: List<DailyListening>,
     weekDurationMs: Long,
 ) {
+    val strings = LocalResources.current
     StatsCard(
-        title = "最近 7 天",
-        subtitle = "每日收听趋势 · 共 ${formatListeningDuration(weekDurationMs)}",
+        title = strings.getString(R.string.last_week),
+        subtitle = strings.getString(R.string.daily_trend, formatListeningDuration(weekDurationMs)),
     ) {
         if (daily.isEmpty()) {
-            StatsSectionEmpty("暂无每日收听记录")
+            StatsSectionEmpty(strings.getString(R.string.daily_empty))
         } else {
             val maxDurationMs = daily.maxOf { it.durationMs.coerceAtLeast(0L) }
             Row(
@@ -326,7 +335,7 @@ private fun DailyTrendCard(
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            if (isToday) "今天" else chineseWeekday(day.date),
+                            if (isToday) strings.getString(R.string.today) else weekdayLabel(day.date),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (isToday) {
                                 MaterialTheme.colorScheme.primary
@@ -350,6 +359,7 @@ private fun DailyTrendCard(
 
 @Composable
 private fun TimeBucketsCard(buckets: List<TimeBucketListening>) {
+    val strings = LocalResources.current
     // 固定展示四个时段，即使某项缺失或为零也保留该行。
     val normalizedBuckets = listOf(0, 6, 12, 18).map { startHour ->
         TimeBucketListening(
@@ -363,8 +373,8 @@ private fun TimeBucketsCard(buckets: List<TimeBucketListening>) {
     val totalDurationMs = normalizedBuckets.sumOf { it.durationMs }
 
     StatsCard(
-        title = "收听时段",
-        subtitle = "各时段占有记录以来收听时长的比例",
+        title = strings.getString(R.string.listening_hours),
+        subtitle = strings.getString(R.string.listening_hours_hint),
     ) {
         normalizedBuckets.forEachIndexed { index, bucket ->
             val fraction = durationFraction(bucket.durationMs, totalDurationMs)
@@ -376,7 +386,7 @@ private fun TimeBucketsCard(buckets: List<TimeBucketListening>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "${bucket.startHour}–${bucket.startHour + 6} 时",
+                    strings.getString(R.string.hour_range, bucket.startHour, bucket.startHour + 6),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.width(12.dp))
@@ -414,12 +424,13 @@ private fun TimeBucketsCard(buckets: List<TimeBucketListening>) {
 
 @Composable
 private fun TopWorksCard(works: List<WorkListening>) {
+    val strings = LocalResources.current
     StatsCard(
-        title = "常听作品",
-        subtitle = "按实际播放时长排序 · 前 5 名",
+        title = strings.getString(R.string.top_works),
+        subtitle = strings.getString(R.string.top_works_hint),
     ) {
         if (works.isEmpty()) {
-            StatsSectionEmpty("暂无作品排行")
+            StatsSectionEmpty(strings.getString(R.string.top_works_empty))
         } else {
             works.forEachIndexed { index, work ->
                 if (index > 0) HorizontalDivider()
@@ -445,14 +456,14 @@ private fun TopWorksCard(works: List<WorkListening>) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            work.title.ifBlank { "未命名作品" },
+                            work.title.ifBlank { strings.getString(R.string.untitled_work) },
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "${formatListeningDuration(work.durationMs)} · 播放 ${work.playCount.coerceAtLeast(0)} 次",
+                            strings.getString(R.string.time_and_plays, formatListeningDuration(work.durationMs), work.playCount.coerceAtLeast(0)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -467,12 +478,13 @@ private fun TopWorksCard(works: List<WorkListening>) {
 
 @Composable
 private fun RecentListeningCard(recent: List<ListeningSession>) {
+    val strings = LocalResources.current
     StatsCard(
-        title = "最近收听",
-        subtitle = "最近 5 条记录 · 本地时间",
+        title = strings.getString(R.string.recent_plays),
+        subtitle = strings.getString(R.string.recent_plays_hint),
     ) {
         if (recent.isEmpty()) {
-            StatsSectionEmpty("暂无最近收听记录")
+            StatsSectionEmpty(strings.getString(R.string.recent_plays_empty))
         } else {
             recent.forEachIndexed { index, session ->
                 if (index > 0) HorizontalDivider()
@@ -482,14 +494,14 @@ private fun RecentListeningCard(recent: List<ListeningSession>) {
                         .padding(vertical = 12.dp),
                 ) {
                     Text(
-                        session.workTitle.ifBlank { "未知作品" },
+                        session.workTitle.ifBlank { strings.getString(R.string.unknown_work) },
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        session.trackTitle.ifBlank { "未命名音轨" },
+                        session.trackTitle.ifBlank { strings.getString(R.string.untitled_track) },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -497,7 +509,7 @@ private fun RecentListeningCard(recent: List<ListeningSession>) {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "${formatRecentTime(session.startedAt)} · 收听 ${formatListeningDuration(session.durationMs)}",
+                        strings.getString(R.string.recent_duration, formatRecentTime(session.startedAt), formatListeningDuration(session.durationMs)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -551,34 +563,34 @@ private fun StatsSectionEmpty(message: String) {
 
 /** 长时长省略秒，分钟和秒级记录保留更直观的细分。 */
 private fun formatListeningDuration(durationMs: Long): String {
-    if (durationMs <= 0L) return "0秒"
+    if (durationMs <= 0L) return appString(R.string.duration_zero)
     val totalSeconds = durationMs / 1_000L
-    if (totalSeconds == 0L) return "不足1秒"
+    if (totalSeconds == 0L) return appString(R.string.duration_under_second)
 
     val hours = totalSeconds / 3_600L
     val minutes = (totalSeconds % 3_600L) / 60L
     val seconds = totalSeconds % 60L
     return when {
-        hours > 0L && minutes > 0L -> "${hours}小时${minutes}分钟"
-        hours > 0L -> "${hours}小时"
-        minutes > 0L && seconds > 0L -> "${minutes}分钟${seconds}秒"
-        minutes > 0L -> "${minutes}分钟"
-        else -> "${seconds}秒"
+        hours > 0L && minutes > 0L -> appString(R.string.duration_hours_minutes, hours, minutes)
+        hours > 0L -> appString(R.string.duration_hours, hours)
+        minutes > 0L && seconds > 0L -> appString(R.string.duration_minutes_seconds, minutes, seconds)
+        minutes > 0L -> appString(R.string.duration_minutes, minutes)
+        else -> appString(R.string.duration_seconds, seconds)
     }
 }
 
-/** 每日柱顶使用更短的中文单位，避免七列在窄屏上拥挤。 */
+/** 每日柱顶使用简短单位，避免七列在窄屏上拥挤。 */
 private fun formatDailyDuration(durationMs: Long): String {
-    if (durationMs <= 0L) return "0秒"
+    if (durationMs <= 0L) return appString(R.string.duration_zero)
     val totalSeconds = durationMs / 1_000L
-    if (totalSeconds == 0L) return "不足1秒"
+    if (totalSeconds == 0L) return appString(R.string.duration_under_second)
     val hours = totalSeconds / 3_600L
     val minutes = (totalSeconds % 3_600L) / 60L
     return when {
-        hours > 0L && minutes > 0L -> "${hours}时${minutes}分"
-        hours > 0L -> "${hours}时"
-        minutes > 0L -> "${minutes}分"
-        else -> "${totalSeconds % 60L}秒"
+        hours > 0L && minutes > 0L -> appString(R.string.duration_short_hm, hours, minutes)
+        hours > 0L -> appString(R.string.duration_short_h, hours)
+        minutes > 0L -> appString(R.string.duration_short_m, minutes)
+        else -> appString(R.string.duration_seconds, totalSeconds % 60L)
     }
 }
 
@@ -589,14 +601,14 @@ private fun durationFraction(durationMs: Long, totalDurationMs: Long): Float {
         .coerceIn(0f, 1f)
 }
 
-private fun chineseWeekday(date: LocalDate): String = when (date.dayOfWeek.value) {
-    1 -> "周一"
-    2 -> "周二"
-    3 -> "周三"
-    4 -> "周四"
-    5 -> "周五"
-    6 -> "周六"
-    else -> "周日"
+private fun weekdayLabel(date: LocalDate): String = when (date.dayOfWeek.value) {
+    1 -> appString(R.string.monday)
+    2 -> appString(R.string.tuesday)
+    3 -> appString(R.string.wednesday)
+    4 -> appString(R.string.thursday)
+    5 -> appString(R.string.friday)
+    6 -> appString(R.string.saturday)
+    else -> appString(R.string.sunday)
 }
 
 private fun formatRecentTime(timestampMs: Long): String {
@@ -605,8 +617,8 @@ private fun formatRecentTime(timestampMs: Long): String {
     val date = dateTime.toLocalDate()
     val today = LocalDate.now(zone)
     return when (date) {
-        today -> "今天 ${TIME_FORMATTER.format(dateTime)}"
-        today.minusDays(1) -> "昨天 ${TIME_FORMATTER.format(dateTime)}"
+        today -> appString(R.string.today_time, TIME_FORMATTER.format(dateTime))
+        today.minusDays(1) -> appString(R.string.yesterday_time, TIME_FORMATTER.format(dateTime))
         else -> if (date.year == today.year) {
             DATE_TIME_FORMATTER.format(dateTime)
         } else {
@@ -615,6 +627,8 @@ private fun formatRecentTime(timestampMs: Long): String {
     }
 }
 
-private val TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm", Locale.CHINA)
-private val DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("M月d日 HH:mm", Locale.CHINA)
-private val FULL_DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm", Locale.CHINA)
+private val TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+private val DATE_TIME_FORMATTER: DateTimeFormatter
+    get() = DateTimeFormatter.ofPattern(appString(R.string.date_time_pattern), AppLanguage.locale.value)
+private val FULL_DATE_TIME_FORMATTER: DateTimeFormatter
+    get() = DateTimeFormatter.ofPattern(appString(R.string.full_date_time_pattern), AppLanguage.locale.value)

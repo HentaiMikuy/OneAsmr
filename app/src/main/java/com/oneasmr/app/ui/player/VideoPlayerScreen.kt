@@ -74,7 +74,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,6 +104,7 @@ import androidx.media3.session.SessionToken
 import androidx.media3.ui.PlayerView
 import com.google.common.util.concurrent.ListenableFuture
 import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.CollectionDao
 import com.oneasmr.app.data.local.KeySpec
 import com.oneasmr.app.data.local.SingleFile
@@ -223,6 +226,7 @@ fun VideoPlayerScreen(
     viewModel: VideoPlayerViewModel = hiltViewModel(),
     onBack: () -> Unit,
 ) {
+    val strings = LocalResources.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = context as? Activity
@@ -303,7 +307,7 @@ fun VideoPlayerScreen(
     // Lock guard: back while locked only hints, never exits.
     BackHandler(enabled = true) {
         if (locked) {
-            lockHint = "已锁定，请先解锁"
+            lockHint = strings.getString(R.string.unlock_first)
             lockHintTick++
         } else {
             viewModel.exitVideo()
@@ -386,8 +390,8 @@ fun VideoPlayerScreen(
                             if (!gestureActive && viewModel.beginSpeedBoost()) {
                                 gestureActive = true
                                 gestureOverlay = GestureFeedback(
-                                    text = "3x 快进中",
-                                    description = "video speed boost=${PlaybackSpeed.BOOST}x",
+                                    text = strings.getString(R.string.speed_boost),
+                                    testTag = "video speed boost=${PlaybackSpeed.BOOST}x",
                                 )
                                 gestureOverlayTick++
                                 lastInteractionTick++
@@ -403,8 +407,8 @@ fun VideoPlayerScreen(
                                 },
                             )
                             gestureOverlay = GestureFeedback(
-                                text = if (forward) "+10s" else "-10s",
-                                description = "video seek feedback=" +
+                                text = strings.getString(if (forward) R.string.forward_ten else R.string.rewind_ten),
+                                testTag = "video seek feedback=" +
                                     if (forward) "+10s" else "-10s",
                             )
                             gestureOverlayTick++
@@ -607,12 +611,12 @@ fun VideoPlayerScreen(
                     // 同一通道),四档切换对用户可见、可理解。
                     gestureOverlay = GestureFeedback(
                         text = when (mode) {
-                            VideoRepeatMode.OFF -> "顺序播放"
-                            VideoRepeatMode.ALL -> "列表循环"
-                            VideoRepeatMode.ONE -> "单集循环"
-                            VideoRepeatMode.PAUSE_AT_END -> "播完暂停"
+                            VideoRepeatMode.OFF -> strings.getString(R.string.play_in_order)
+                            VideoRepeatMode.ALL -> strings.getString(R.string.loop_queue)
+                            VideoRepeatMode.ONE -> strings.getString(R.string.repeat_video)
+                            VideoRepeatMode.PAUSE_AT_END -> strings.getString(R.string.pause_at_end)
                         },
-                        description = "video repeat feedback=${mode.name.lowercase()}",
+                        testTag = "video repeat feedback=${mode.name.lowercase()}",
                     )
                     gestureOverlayTick++
                     lastInteractionTick++
@@ -652,14 +656,14 @@ fun VideoPlayerScreen(
                     ) {
                         locked = false
                         controlsVisible = true
-                        lockHint = "已解锁"
+                        lockHint = strings.getString(R.string.unlocked)
                         lockHintTick++
                         lastInteractionTick++
                     },
             ) {
                 Icon(
                     Icons.Filled.Lock,
-                    contentDescription = "视频已锁定",
+                    contentDescription = strings.getString(R.string.video_locked),
                     tint = Color.White.copy(alpha = 0.6f),
                     modifier = Modifier.align(Alignment.Center).size(40.dp),
                 )
@@ -687,7 +691,7 @@ fun VideoPlayerScreen(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(16.dp)
-                    .semantics { contentDescription = overlay.description },
+                    .testTag(overlay.testTag),
             ) {
                 Text(
                     overlay.text,
@@ -719,39 +723,41 @@ fun VideoPlayerScreen(
 
 @Composable
 private fun BoxScope.ErrorOverlay(message: String, onBack: () -> Unit) {
+    val strings = LocalResources.current
     Column(
         Modifier
             .align(Alignment.Center)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("无法播放", color = Color.White, style = MaterialTheme.typography.titleMedium)
+        Text(strings.getString(R.string.cannot_play), color = Color.White, style = MaterialTheme.typography.titleMedium)
         Text(
             message,
             color = Color.White.copy(alpha = 0.8f),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(top = 8.dp),
         )
-        Button(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("返回") }
+        Button(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text(strings.getString(R.string.back)) }
     }
 }
 
 @Composable
 private fun BoxScope.FailureCard(message: String, onBack: () -> Unit) {
+    val strings = LocalResources.current
     Surface(
         color = Color.Black.copy(alpha = 0.8f),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.align(Alignment.Center).padding(24.dp),
     ) {
         Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("无法播放", color = Color.White, style = MaterialTheme.typography.titleMedium)
+            Text(strings.getString(R.string.cannot_play), color = Color.White, style = MaterialTheme.typography.titleMedium)
             Text(
                 message,
                 color = Color.White.copy(alpha = 0.8f),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            TextButton(onClick = onBack) { Text("返回", color = Color.White) }
+            TextButton(onClick = onBack) { Text(strings.getString(R.string.back), color = Color.White) }
         }
     }
 }
@@ -775,6 +781,7 @@ private fun VideoControls(
     onLock: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val strings = LocalResources.current
     Box(Modifier.fillMaxSize()) {
         Row(
             Modifier
@@ -789,9 +796,9 @@ private fun VideoControls(
         ) {
             IconButton(
                 onClick = onBack,
-                modifier = Modifier.semantics { contentDescription = "video back" },
+                modifier = Modifier.testTag("video back"),
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.getString(R.string.back), tint = Color.White)
             }
             Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                 Text(
@@ -811,9 +818,9 @@ private fun VideoControls(
             }
             IconButton(
                 onClick = onLock,
-                modifier = Modifier.semantics { contentDescription = "video lock" },
+                modifier = Modifier.testTag("video lock"),
             ) {
-                Icon(Icons.Filled.Lock, contentDescription = "锁定", tint = Color.White)
+                Icon(Icons.Filled.Lock, contentDescription = strings.getString(R.string.lock), tint = Color.White)
             }
         }
         Row(
@@ -822,8 +829,8 @@ private fun VideoControls(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             VideoSkipButton(
-                semanticsDescription = "video seek backward",
-                iconLabel = "快退 10 秒",
+                testTag = "video seek backward",
+                iconLabel = strings.getString(R.string.rewind_ten),
                 icon = Icons.Filled.Replay10,
                 onClick = onSkipBackward,
             )
@@ -833,7 +840,7 @@ private fun VideoControls(
                     .size(64.dp)
                     .background(Color.Black.copy(alpha = 0.4f), CircleShape)
                     .semantics {
-                        contentDescription = if (state.isPlaying) "video pause" else "video play"
+                        contentDescription = if (state.isPlaying) strings.getString(R.string.pause_action) else strings.getString(R.string.play_action)
                     },
             ) {
                 Icon(
@@ -844,8 +851,8 @@ private fun VideoControls(
                 )
             }
             VideoSkipButton(
-                semanticsDescription = "video seek forward",
-                iconLabel = "快进 10 秒",
+                testTag = "video seek forward",
+                iconLabel = strings.getString(R.string.forward_ten),
                 icon = Icons.Filled.Forward10,
                 onClick = onSkipForward,
             )
@@ -869,9 +876,7 @@ private fun VideoControls(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 IconButton(
                     onClick = onRepeatClick,
-                    modifier = Modifier.semantics {
-                        contentDescription = "video repeat=${state.repeatMode.name.lowercase()}"
-                    },
+                    modifier = Modifier.testTag("video repeat=${state.repeatMode.name.lowercase()}"),
                 ) {
                     Icon(
                         when (state.repeatMode) {
@@ -880,10 +885,10 @@ private fun VideoControls(
                             else -> Icons.Filled.Repeat
                         },
                         contentDescription = when (state.repeatMode) {
-                            VideoRepeatMode.OFF -> "顺序播放"
-                            VideoRepeatMode.ALL -> "列表循环"
-                            VideoRepeatMode.ONE -> "单集循环"
-                            VideoRepeatMode.PAUSE_AT_END -> "播完暂停"
+                            VideoRepeatMode.OFF -> strings.getString(R.string.play_in_order)
+                            VideoRepeatMode.ALL -> strings.getString(R.string.loop_queue)
+                            VideoRepeatMode.ONE -> strings.getString(R.string.repeat_video)
+                            VideoRepeatMode.PAUSE_AT_END -> strings.getString(R.string.pause_at_end)
                         },
                         // 顺序(未循环)半透明 = 未激活,与音频播放器的模式
                         // 图标语言一致;其他模式实心白。
@@ -894,7 +899,7 @@ private fun VideoControls(
                 }
                 IconButton(
                     onClick = onSpeedClick,
-                    modifier = Modifier.semantics { contentDescription = "video speed=${state.speed}" },
+                    modifier = Modifier.semantics { contentDescription = strings.getString(R.string.playback_speed_value, state.speed) },
                 ) {
                     Text(
                         "${state.speed}x",
@@ -905,11 +910,11 @@ private fun VideoControls(
                 if (state.playlist.size > 1) {
                     IconButton(
                         onClick = onPlaylistClick,
-                        modifier = Modifier.semantics { contentDescription = "video playlist" },
+                        modifier = Modifier.testTag("video playlist"),
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.QueueMusic,
-                            contentDescription = "播放列表",
+                            contentDescription = strings.getString(R.string.playlist),
                             tint = Color.White,
                         )
                     }
@@ -917,7 +922,7 @@ private fun VideoControls(
                 IconButton(
                     onClick = onToggleFullscreen,
                     modifier = Modifier.semantics {
-                        contentDescription = if (fullscreen) "video exit fullscreen" else "video fullscreen"
+                        contentDescription = if (fullscreen) strings.getString(R.string.exit_fullscreen) else strings.getString(R.string.fullscreen)
                     },
                 ) {
                     Icon(
@@ -937,7 +942,7 @@ private fun VideoControls(
  */
 @Composable
 private fun VideoSkipButton(
-    semanticsDescription: String,
+    testTag: String,
     iconLabel: String,
     icon: ImageVector,
     onClick: () -> Unit,
@@ -947,7 +952,7 @@ private fun VideoSkipButton(
         modifier = Modifier
             .size(48.dp)
             .background(Color.Black.copy(alpha = 0.4f), CircleShape)
-            .semantics { contentDescription = semanticsDescription },
+            .testTag(testTag),
     ) {
         Icon(
             icon,
@@ -973,6 +978,7 @@ private fun VideoSeekRow(
     onDragPositionChange: (Float) -> Unit,
     onSeek: () -> Unit,
 ) {
+    val strings = LocalResources.current
     val position by positionMs.collectAsStateWithLifecycle()
     val duration by durationMs.collectAsStateWithLifecycle()
     val shownPosition = if (dragPosition >= 0f) dragPosition else position.toFloat()
@@ -991,9 +997,11 @@ private fun VideoSeekRow(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 8.dp)
+                .testTag("video seekbar position=${shownPosition.toLong()} duration=$duration")
                 .semantics {
-                    contentDescription =
-                        "video seekbar position=${shownPosition.toLong()} duration=$duration"
+                    contentDescription = strings.getString(
+                        R.string.playback_position, formatTime(shownPosition.toLong()), formatTime(duration),
+                    )
                 },
         )
         Text(
@@ -1021,8 +1029,8 @@ private const val GESTURE_FEEDBACK_MS = 1500L
 /** Swipes shorter than this are ignored — a sub-second seek only re-buffers. */
 private const val SWIPE_SEEK_MIN_DELTA_MS = 1_000L
 
-/** Centered feedback of the gesture layer; [description] is the dump semantics. */
-private data class GestureFeedback(val text: String, val description: String)
+/** Centered feedback of the gesture layer; [testTag] is a locale-independent QA marker. */
+private data class GestureFeedback(val text: String, val testTag: String)
 
 private fun seedBrightnessFraction(window: Window?, resolver: ContentResolver): Float {
     val attr = window?.attributes?.screenBrightness
@@ -1067,9 +1075,9 @@ private fun applyVolumeFraction(audioManager: AudioManager, fraction: Float) {
 private fun gestureFeedback(brightness: Boolean, fraction: Float): GestureFeedback {
     val percent = (fraction * 100f).roundToInt().coerceIn(0, 100)
     return if (brightness) {
-        GestureFeedback("亮度 $percent%", "video brightness value=$percent")
+        GestureFeedback(appString(R.string.brightness_level, percent), "video brightness value=$percent")
     } else {
-        GestureFeedback("音量 $percent%", "video volume value=$percent")
+        GestureFeedback(appString(R.string.volume_level, percent), "video volume value=$percent")
     }
 }
 
@@ -1081,7 +1089,7 @@ private fun gestureFeedback(brightness: Boolean, fraction: Float): GestureFeedba
  */
 private fun seekSwipeFeedback(startMs: Long, targetMs: Long, durationMs: Long): GestureFeedback {
     val deltaSec = ((targetMs - startMs) / 1000L).toInt()
-    val prefix = if (deltaSec >= 0) "快进" else "快退"
+    val prefix = if (deltaSec >= 0) appString(R.string.fast_forward) else appString(R.string.rewind)
     val position = if (durationMs > 0L) {
         "${formatTime(targetMs)} / ${formatTime(durationMs)}"
     } else {
@@ -1090,13 +1098,13 @@ private fun seekSwipeFeedback(startMs: Long, targetMs: Long, durationMs: Long): 
     // 刚过触摸阈值、位移还是 0 的那一帧不给方向,只提示这是滑动手势,
     // 免得出现"快进 0s"这种自相矛盾的文案。
     val text = if (deltaSec == 0) {
-        "滑动快进 / 快退  $position"
+        appString(R.string.swipe_seek, position)
     } else {
-        "$prefix ${abs(deltaSec)}s  $position"
+        appString(R.string.swipe_distance, prefix, abs(deltaSec), position)
     }
     return GestureFeedback(
         text = text,
-        description = "video seek swipe delta=${deltaSec}s target=${targetMs}ms",
+        testTag = "video seek swipe delta=${deltaSec}s target=${targetMs}ms",
     )
 }
 
@@ -1278,7 +1286,7 @@ class VideoPlayerViewModel @Inject constructor(
                 it.copy(
                     playbackFailed = true,
                     failedMessage = intent.getStringExtra(PlaybackService.EXTRA_VIDEO_FAILED_MESSAGE)
-                        ?: "无法播放",
+                        ?: appString(R.string.cannot_play),
                 )
             }
         }
@@ -1331,7 +1339,7 @@ class VideoPlayerViewModel @Inject constructor(
             val controller = try {
                 future.get()
             } catch (e: Exception) {
-                _uiState.update { it.copy(loading = false, error = "无法连接播放服务: ${e.message}") }
+                _uiState.update { it.copy(loading = false, error = appString(R.string.playback_connection_error, e.message)) }
                 return@addListener
             }
             this.controller = controller
@@ -1453,7 +1461,7 @@ class VideoPlayerViewModel @Inject constructor(
                 loaded
             }
             if (resolved == null) {
-                _uiState.update { it.copy(loading = false, error = "未找到视频文件") }
+                _uiState.update { it.copy(loading = false, error = appString(R.string.video_missing)) }
                 return@launch
             }
             // 页面在解析期间就被退出(慢速 SAF 解析 + 用户立刻返回):不要
@@ -1688,7 +1696,7 @@ class VideoPlayerViewModel @Inject constructor(
         PlaylistItem(
             trackKey = KeySpec.singleFileTrackKey(file.id),
             title = file.displayTitle,
-            subTitle = file.channel ?: "单档库",
+            subTitle = file.channel ?: appString(R.string.files_library),
             documentUri = uri,
             // 单档缩略图(边车图/抽帧):thumbSource 经共享规则解析成
             // 通知栏封面 model(与单档列表/胶囊缩略图同一条)。
@@ -1855,7 +1863,7 @@ class VideoPlayerViewModel @Inject constructor(
         override fun onPlayerError(error: PlaybackException) {
             Log.e(TAG, "video player error: ${error.errorCodeName}: ${error.message}")
             _uiState.update {
-                it.copy(playbackFailed = true, failedMessage = error.errorCodeName ?: "无法播放")
+                it.copy(playbackFailed = true, failedMessage = error.errorCodeName ?: appString(R.string.cannot_play))
             }
         }
     }

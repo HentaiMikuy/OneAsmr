@@ -19,7 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
+import com.oneasmr.app.R
 import com.oneasmr.app.data.local.ProgressState
 import com.oneasmr.app.ui.common.RatingStars
 import com.oneasmr.app.ui.common.formatReviewTime
@@ -42,6 +44,7 @@ internal fun ReviewEditorSection(
     onSaveText: () -> Unit,
     onClear: () -> Unit,
 ) {
+    val strings = LocalResources.current
     val review = state.review
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -52,9 +55,9 @@ internal fun ReviewEditorSection(
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("评分与进度", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(strings.getString(R.string.rating_progress), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 if (review != null) {
-                    TextButton(onClick = onClear) { Text("清除标记") }
+                    TextButton(onClick = onClear) { Text(strings.getString(R.string.clear_bookmark)) }
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -68,15 +71,15 @@ internal fun ReviewEditorSection(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     when (review?.rating) {
-                        null -> "未评分"
-                        else -> "${review.rating} 星"
+                        null -> strings.getString(R.string.unrated)
+                        else -> strings.getString(R.string.star_count, review.rating)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (review?.rating != null) {
                     Spacer(Modifier.width(8.dp))
-                    TextButton(onClick = { onRating(null) }) { Text("清除评分") }
+                    TextButton(onClick = { onRating(null) }) { Text(strings.getString(R.string.clear_rating)) }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -115,7 +118,7 @@ internal fun ReviewEditorSection(
                 value = state.reviewText,
                 onValueChange = onTextChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("评语") },
+                label = { Text(strings.getString(R.string.review_note)) },
                 minLines = 2,
                 maxLines = 5,
                 shape = MaterialTheme.shapes.small,
@@ -126,7 +129,7 @@ internal fun ReviewEditorSection(
             ) {
                 if (review != null) {
                     Text(
-                        "更新于 ${formatReviewTime(review.updatedAt)}",
+                        strings.getString(R.string.updated_time, formatReviewTime(review.updatedAt)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
@@ -134,7 +137,7 @@ internal fun ReviewEditorSection(
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                TextButton(onClick = onSaveText) { Text("保存评语") }
+                TextButton(onClick = onSaveText) { Text(strings.getString(R.string.save_note)) }
             }
         }
     }

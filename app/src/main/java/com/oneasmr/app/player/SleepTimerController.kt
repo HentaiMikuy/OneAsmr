@@ -1,5 +1,7 @@
 package com.oneasmr.app.player
 
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,7 +50,7 @@ class SleepTimerController(
         val totalMs: Long = 0L,
     ) {
         /** Notification label, e.g. "睡眠 14:59" / "睡眠 0:05" / "睡眠 播完当前曲". */
-        val display: String get() = if (mode == SleepTimerMode.END_OF_TRACK) "播完当前曲" else formatCountdown(remainingMs)
+        val display: String get() = if (mode == SleepTimerMode.END_OF_TRACK) appString(R.string.sleep_track_end) { "播完当前曲" } else formatCountdown(remainingMs)
     }
 
     private val _state = MutableStateFlow(State())

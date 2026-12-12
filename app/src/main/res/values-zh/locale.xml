@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Register Chinese for Android's ordered locale matching. The full Chinese
+         translation is the fallback in values/strings.xml. -->
+    <string name="app_name">OneAsmr</string>
+</resources>

@@ -1,5 +1,7 @@
 package com.oneasmr.app.ui.player
 
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.player.SleepTimerMode
 
 /**
@@ -21,10 +23,10 @@ object SleepTimerPresets {
     fun minutesToMs(minutes: Int): Long = minutes.toLong() * 60_000L
 
     /** Menu label for a countdown preset, e.g. "15 分钟". */
-    fun labelFor(minutes: Int): String = "${minutes} 分钟"
+    fun labelFor(minutes: Int): String = appString(R.string.timer_minutes, minutes) { "${minutes} 分钟" }
 
     /** "播完当前曲" — the end-of-track mode (Task 19). */
-    const val END_OF_TRACK_LABEL: String = "播完当前曲"
+    val END_OF_TRACK_LABEL: String get() = appString(R.string.sleep_track_end) { "播完当前曲" }
 
     /**
      * Whether [mode] is the end-of-track kind. Kept as a pure predicate so

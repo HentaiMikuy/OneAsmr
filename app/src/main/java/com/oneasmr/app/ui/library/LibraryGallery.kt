@@ -71,6 +71,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -84,6 +85,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import com.oneasmr.app.R
 import com.oneasmr.app.data.local.KeySpec
 import com.oneasmr.app.data.local.ProgressState
 import com.oneasmr.app.data.local.ScrapeStatus
@@ -120,6 +122,7 @@ internal fun LibraryGallery(
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?,
 ) {
+    val strings = LocalResources.current
     var selection by rememberSaveable { mutableIntStateOf(0) }
     // Turn to the work in the player whenever it changes. Remembering the one already shown
     // keeps a return from its detail page, or browsing elsewhere on the shelf, from snapping back.
@@ -142,10 +145,10 @@ internal fun LibraryGallery(
             when (items.loadState.refresh) {
                 is LoadState.Loading -> CircularProgressIndicator(Modifier.size(28.dp))
                 is LoadState.Error -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("作品加载失败", color = colors.ink)
-                    TextButton(onClick = items::retry) { Text("重试") }
+                    Text(strings.getString(R.string.library_load_error), color = colors.ink)
+                    TextButton(onClick = items::retry) { Text(strings.getString(R.string.retry)) }
                 }
-                is LoadState.NotLoading -> Text("没有符合条件的作品", color = colors.ink)
+                is LoadState.NotLoading -> Text(strings.getString(R.string.no_filtered_works), color = colors.ink)
             }
             return@BoxWithConstraints
         }
@@ -395,6 +398,7 @@ private fun ArchiveArray(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ArchiveIndex(index: Int, count: Int, colors: ArchiveColors, onSelect: (Int) -> Unit) {
+    val strings = LocalResources.current
     var scrub by remember(index, count) { mutableStateOf<Int?>(null) }
     val shown = scrub ?: index
     HorizontalDivider(color = colors.rule, thickness = 0.7.dp)
@@ -411,7 +415,7 @@ private fun ArchiveIndex(index: Int, count: Int, colors: ArchiveColors, onSelect
             onValueChange = { scrub = it.roundToInt().coerceIn(0, count - 1) },
             onValueChangeFinished = { scrub?.let(onSelect); scrub = null },
             enabled = count > 1,
-            modifier = Modifier.weight(1f).semantics { contentDescription = "档案索引" },
+            modifier = Modifier.weight(1f).semantics { contentDescription = strings.getString(R.string.archive_index) },
             thumb = { Spacer(Modifier.size(3.dp, 16.dp).background(colors.signal)) },
             track = {
                 Canvas(Modifier.fillMaxWidth().height(8.dp)) {
@@ -424,10 +428,10 @@ private fun ArchiveIndex(index: Int, count: Int, colors: ArchiveColors, onSelect
             },
         )
         IconButton(onClick = { onSelect(index - 1) }, enabled = index > 0) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "上一张唱片", tint = colors.ink.copy(alpha = if (index > 0) 1f else 0.25f))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, strings.getString(R.string.previous_record), tint = colors.ink.copy(alpha = if (index > 0) 1f else 0.25f))
         }
         IconButton(onClick = { onSelect(index + 1) }, enabled = index + 1 < count) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "下一张唱片", tint = colors.ink.copy(alpha = if (index + 1 < count) 1f else 0.25f))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, strings.getString(R.string.next_record), tint = colors.ink.copy(alpha = if (index + 1 < count) 1f else 0.25f))
         }
     }
 }
@@ -437,15 +441,16 @@ private fun ArchiveEntry(
     item: WorkListItem, colors: ArchiveColors, scraping: Boolean,
     onOpen: () -> Unit, onRemove: () -> Unit, onScrape: () -> Unit,
 ) {
+    val strings = LocalResources.current
     val meta = buildList {
         if (item.title != item.rjCode) add(item.rjCode)
         item.circleName?.takeIf { it.isNotBlank() }?.let { add(it) }
         item.rateAverage2dp?.let { add(String.format(Locale.US, "★ %.2f", it)) }
         item.progress?.takeUnless { it == ProgressState.none }?.let { add(progressLabel(it)) }
         when {
-            item.missing -> add("已失效")
-            item.scrapeStatus == ScrapeStatus.FAILED -> add("刮削失败")
-            item.scrapeStatus == ScrapeStatus.NOT_SCRAPED -> add("未刮削")
+            item.missing -> add(strings.getString(R.string.missing))
+            item.scrapeStatus == ScrapeStatus.FAILED -> add(strings.getString(R.string.scrape_failed))
+            item.scrapeStatus == ScrapeStatus.NOT_SCRAPED -> add(strings.getString(R.string.not_scraped))
         }
     }
     Text(item.title, color = colors.ink, style = MaterialTheme.typography.titleLarge,
@@ -455,13 +460,13 @@ private fun ArchiveEntry(
             maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("左右滑动翻找", color = colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+        Text(strings.getString(R.string.swipe_records), color = colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
         TextButton(onClick = onOpen) {
-            Text("打开作品", color = colors.ink)
+            Text(strings.getString(R.string.open_work), color = colors.ink)
             Spacer(Modifier.width(6.dp))
             Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(16.dp), tint = colors.ink)
         }
-        if (item.missing) TextButton(onClick = onRemove) { Text("移除") }
+        if (item.missing) TextButton(onClick = onRemove) { Text(strings.getString(R.string.remove)) }
         else LibraryScrapeButton(item.scrapeStatus, scraping, onClick = onScrape)
     }
 }

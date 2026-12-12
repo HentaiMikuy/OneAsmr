@@ -1,5 +1,6 @@
 package com.oneasmr.app.ui.settings
 
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -54,6 +57,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -78,6 +82,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.FileProvider
@@ -88,7 +94,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.oneasmr.app.AppLanguage
 import com.oneasmr.app.BuildConfig
+import com.oneasmr.app.UiLanguage
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
 import com.oneasmr.app.data.local.ScrapeStatus
 import com.oneasmr.app.data.local.WorkDao
 import com.oneasmr.app.data.local.settings.ResumeMode
@@ -132,6 +142,11 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
+    val strings = LocalResources.current
+    val activity = LocalActivity.current
+    val appContext = LocalContext.current
+    var language by remember(appContext) { mutableStateOf(AppLanguage.selection(appContext)) }
+    var languagePickerVisible by remember { mutableStateOf(false) }
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
     val launchAnimationEnabled by viewModel.launchAnimationEnabled.collectAsStateWithLifecycle()
@@ -164,19 +179,18 @@ fun SettingsScreen(
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
-    val appContext = LocalContext.current
     fun openUpdateInstaller(file: File) {
         try {
             if (!file.isFile) {
                 updateViewModel.refreshDownloadState()
                 updateDialogVisible = true
-                Toast.makeText(appContext, "安装包已被清理，请重新下载", Toast.LENGTH_LONG).show()
+                Toast.makeText(appContext, strings.getString(R.string.apk_removed), Toast.LENGTH_LONG).show()
                 return
             }
             triggerApkInstall(appContext, file)
             updateDialogVisible = false
         } catch (e: Exception) {
-            Toast.makeText(appContext, "无法打开安装器：${e.message ?: "请稍后重试"}", Toast.LENGTH_LONG).show()
+            Toast.makeText(appContext, strings.getString(R.string.installer_error, e.message ?: strings.getString(R.string.try_later)), Toast.LENGTH_LONG).show()
             updateDialogVisible = true
         }
     }
@@ -187,6 +201,7 @@ fun SettingsScreen(
         installAfterPermission = true
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        language = AppLanguage.selection(appContext)
         updateViewModel.refreshDownloadState()
     }
     LaunchedEffect(installAfterPermission, updateState) {
@@ -208,7 +223,7 @@ fun SettingsScreen(
             updateDialogVisible = false
             Toast.makeText(
                 appContext,
-                "已是最新版本（v${BuildConfig.VERSION_NAME}）",
+                strings.getString(R.string.latest_version, BuildConfig.VERSION_NAME),
                 Toast.LENGTH_SHORT,
             ).show()
             updateViewModel.dismissUpToDate()
@@ -242,12 +257,27 @@ fun SettingsScreen(
         // ---- 外观 ----
         SettingsEntry(
             SettingsSection.APPEARANCE,
-            "主题模式",
-            "主题 深色 浅色 暗色 夜间 黑暗 跟随系统 dark light theme",
+            strings.getString(R.string.app_language),
+            "language English 中文 简体中文 日本語 言語 语言",
+        ) { shape ->
+            SettingsItem(
+                icon = Icons.Outlined.Translate,
+                title = strings.getString(R.string.app_language),
+                subtitle = language.label(strings),
+                shape = shape,
+                accent = SettingsAccent.Tertiary,
+                onClick = { languagePickerVisible = true },
+                trailing = { SettingsChevron() },
+            )
+        },
+        SettingsEntry(
+            SettingsSection.APPEARANCE,
+            strings.getString(R.string.theme),
+            strings.getString(R.string.theme_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.DarkMode,
-                title = "主题模式",
+                title = strings.getString(R.string.theme),
                 shape = shape,
                 accent = SettingsAccent.Tertiary,
                 below = {
@@ -262,13 +292,13 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.APPEARANCE,
-            "动态取色",
-            "动态 取色 壁纸 配色 颜色 莫奈 monet material you",
+            strings.getString(R.string.dynamic_color),
+            strings.getString(R.string.dynamic_keywords),
         ) { shape ->
             SettingsSwitchItem(
                 icon = Icons.Outlined.Palette,
-                title = "动态取色",
-                subtitle = if (dynamicColorSupported) "使用系统壁纸配色" else "需要 Android 12 及以上",
+                title = strings.getString(R.string.dynamic_color),
+                subtitle = if (dynamicColorSupported) strings.getString(R.string.dynamic_summary) else strings.getString(R.string.requires_android_12),
                 checked = dynamicColor && dynamicColorSupported,
                 onCheckedChange = viewModel::setDynamicColor,
                 enabled = dynamicColorSupported,
@@ -278,13 +308,13 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.APPEARANCE,
-            "启动动画",
-            "启动 动画 开屏 闪屏 冷启动 splash",
+            strings.getString(R.string.launch_animation),
+            strings.getString(R.string.launch_keywords),
         ) { shape ->
             SettingsSwitchItem(
                 icon = Icons.Outlined.AutoAwesome,
-                title = "启动动画",
-                subtitle = "冷启动时播放品牌动画；关闭后直接进入主界面（下次启动生效）",
+                title = strings.getString(R.string.launch_animation),
+                subtitle = strings.getString(R.string.launch_summary),
                 checked = launchAnimationEnabled,
                 onCheckedChange = viewModel::setLaunchAnimationEnabled,
                 shape = shape,
@@ -295,13 +325,13 @@ fun SettingsScreen(
         // ---- 播放 ----
         SettingsEntry(
             SettingsSection.PLAYBACK,
-            "续播策略",
-            "续播 断点 记忆 进度 恢复 询问 自动 resume",
+            strings.getString(R.string.resume_playback),
+            strings.getString(R.string.resume_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.History,
-                title = "续播策略",
-                subtitle = "已听超过 95% 或不足 3% 的曲目从头播放，其余从记忆位置续播",
+                title = strings.getString(R.string.resume_playback),
+                subtitle = strings.getString(R.string.resume_summary),
                 shape = shape,
                 below = {
                     SettingsSegmentedChoice(
@@ -315,13 +345,13 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.PLAYBACK,
-            "视频后台续播",
-            "视频 后台 锁屏 关屏 省电 音频 继续播放",
+            strings.getString(R.string.background_playback),
+            strings.getString(R.string.background_keywords),
         ) { shape ->
             SettingsSwitchItem(
                 icon = Icons.Outlined.OndemandVideo,
-                title = "视频后台续播",
-                subtitle = "关屏、切后台或退出视频页后继续播放（仅解码音频以省电）；关闭则离开时暂停",
+                title = strings.getString(R.string.background_playback),
+                subtitle = strings.getString(R.string.background_summary),
                 checked = videoBackgroundPlayback,
                 onCheckedChange = viewModel::setVideoBackgroundPlayback,
                 shape = shape,
@@ -331,16 +361,16 @@ fun SettingsScreen(
         // ---- 媒体库 ----
         SettingsEntry(
             SettingsSection.LIBRARY,
-            "根文件夹管理",
-            "根文件夹 文件夹 目录 路径 授权 扫描 添加 folder",
+            strings.getString(R.string.manage_folders),
+            strings.getString(R.string.folder_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.FolderOpen,
-                title = "根文件夹管理",
+                title = strings.getString(R.string.manage_folders),
                 subtitle = when {
-                    rootEntries.isEmpty() -> "尚未添加，点此授权音声文件夹"
-                    revokedRootCount > 0 -> "${rootEntries.size} 个文件夹 · $revokedRootCount 个授权已失效"
-                    else -> "${rootEntries.size} 个文件夹已授权"
+                    rootEntries.isEmpty() -> strings.getString(R.string.folder_setup)
+                    revokedRootCount > 0 -> strings.getString(R.string.folder_access_count, rootEntries.size, revokedRootCount)
+                    else -> strings.getString(R.string.folder_granted_count, rootEntries.size)
                 },
                 subtitleColor = if (revokedRootCount > 0) MaterialTheme.colorScheme.error else Color.Unspecified,
                 shape = shape,
@@ -363,13 +393,13 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.LIBRARY,
-            "绝对限制",
-            "绝对限制 强制 安全模式 全年龄 分级 隐私 隐藏 模糊 封面 曲名 nsfw",
+            strings.getString(R.string.strict_mode),
+            strings.getString(R.string.strict_keywords),
         ) { shape ->
             SettingsSwitchItem(
                 icon = Icons.Outlined.Shield,
-                title = "绝对限制",
-                subtitle = "忽略年龄分级，所有作品的封面与曲名均按敏感内容处理；开启后 NSFW 模式失效且不可修改",
+                title = strings.getString(R.string.strict_mode),
+                subtitle = strings.getString(R.string.strict_summary),
                 checked = contentSafety.absoluteRestrictionEnabled,
                 onCheckedChange = viewModel::setAbsoluteRestrictionEnabled,
                 shape = shape,
@@ -378,16 +408,16 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.LIBRARY,
-            "NSFW 模式",
-            "nsfw 安全模式 成人 r18 r15 分级 隐私 隐藏 封面 曲名",
+            strings.getString(R.string.nsfw_mode),
+            strings.getString(R.string.nsfw_keywords),
         ) { shape ->
             SettingsSwitchItem(
                 icon = Icons.Outlined.Shield,
-                title = "NSFW 模式",
+                title = strings.getString(R.string.nsfw_mode),
                 subtitle = if (contentSafety.absoluteRestrictionEnabled) {
-                    "绝对限制已开启，NSFW 模式暂时失效；关闭绝对限制后恢复原设置"
+                    strings.getString(R.string.nsfw_disabled)
                 } else {
-                    "关闭后进入安全模式：未分级/R15/R18 作品的封面与曲名将被隐藏"
+                    strings.getString(R.string.nsfw_summary)
                 },
                 checked = contentSafety.effectiveNsfwEnabled,
                 onCheckedChange = viewModel::setNsfwEnabled,
@@ -400,13 +430,13 @@ fun SettingsScreen(
         // ---- 刮削 ----
         SettingsEntry(
             SettingsSection.SCRAPING,
-            "刮削语言",
-            "语言 中文 简体 日语 日本語 dlsite 元数据 language",
+            strings.getString(R.string.metadata_language),
+            strings.getString(R.string.metadata_language_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.Translate,
-                title = "刮削语言",
-                subtitle = "从 DLsite 获取作品信息时使用的语言",
+                title = strings.getString(R.string.metadata_language),
+                subtitle = strings.getString(R.string.metadata_language_summary),
                 shape = shape,
                 accent = SettingsAccent.Tertiary,
                 below = {
@@ -421,13 +451,13 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.SCRAPING,
-            "asmr.one 备用源",
-            "asmr.one 备用 后备 补全 数据源 fallback",
+            strings.getString(R.string.fallback_source),
+            strings.getString(R.string.fallback_keywords),
         ) { shape ->
             SettingsSwitchItem(
                 icon = Icons.Outlined.CloudSync,
-                title = "asmr.one 备用源",
-                subtitle = "DLsite 刮削失败时使用 asmr.one 补全（仅 RJ 作品）",
+                title = strings.getString(R.string.fallback_source),
+                subtitle = strings.getString(R.string.fallback_summary),
                 checked = asmrOneFallbackEnabled,
                 onCheckedChange = viewModel::setAsmrOneFallbackEnabled,
                 shape = shape,
@@ -436,13 +466,13 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.SCRAPING,
-            "asmr.one 镜像地址",
-            "asmr.one 镜像 地址 域名 api 代理 mirror url",
+            strings.getString(R.string.mirror),
+            strings.getString(R.string.mirror_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.Link,
-                title = "asmr.one 镜像地址",
-                subtitle = asmrOneBaseUrl.ifBlank { "默认" },
+                title = strings.getString(R.string.mirror),
+                subtitle = asmrOneBaseUrl.ifBlank { strings.getString(R.string.default_value) },
                 shape = shape,
                 accent = SettingsAccent.Tertiary,
                 onClick = viewModel::showAsmrOneMirrorDialog,
@@ -451,21 +481,21 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.SCRAPING,
-            "批量刮削",
-            "批量 刮削 未刮削 失败 状态 进度 入口",
+            strings.getString(R.string.batch_fetch),
+            strings.getString(R.string.batch_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.AutoMirrored.Outlined.FactCheck,
-                title = "批量刮削",
-                subtitle = "在图书馆页右上角菜单中发起",
+                title = strings.getString(R.string.batch_fetch),
+                subtitle = strings.getString(R.string.batch_hint),
                 shape = shape,
                 accent = SettingsAccent.Tertiary,
                 trailing = {
                     Text(
                         text = if (batchPending == 0 && batchFailed == 0) {
-                            "无待刮削"
+                            strings.getString(R.string.batch_none)
                         } else {
-                            "未刮削 $batchPending\n失败 $batchFailed"
+                            strings.getString(R.string.batch_counts, batchPending, batchFailed)
                         },
                         style = MaterialTheme.typography.labelLarge,
                         textAlign = TextAlign.End,
@@ -482,23 +512,23 @@ fun SettingsScreen(
         // ---- 存储与数据 ----
         SettingsEntry(
             SettingsSection.STORAGE,
-            "封面缓存",
-            "封面 缓存 占用 空间 上限 容量 大小 cache",
+            strings.getString(R.string.cover_cache),
+            strings.getString(R.string.cache_keywords),
         ) { shape ->
             val capBytes = cacheCapMb.toLong() * 1024L * 1024L
             SettingsItem(
                 icon = Icons.Outlined.Image,
-                title = "封面缓存",
+                title = strings.getString(R.string.cover_cache),
                 subtitle = if (cacheUsageRefreshing) {
-                    "计算中…"
+                    strings.getString(R.string.calculating)
                 } else {
-                    "已用 ${formatCacheBytes(cacheUsageBytes)} / 上限 $cacheCapMb MB"
+                    strings.getString(R.string.cache_usage, formatCacheBytes(cacheUsageBytes), cacheCapMb)
                 },
                 shape = shape,
                 accent = SettingsAccent.Secondary,
                 trailing = {
                     IconButton(onClick = viewModel::refreshCacheUsage, enabled = !cacheUsageRefreshing) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "刷新占用")
+                        Icon(Icons.Filled.Refresh, contentDescription = strings.getString(R.string.refresh_usage))
                     }
                 },
                 below = {
@@ -511,9 +541,9 @@ fun SettingsScreen(
                     Spacer(Modifier.height(16.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("缓存上限", style = MaterialTheme.typography.bodyLarge)
+                            Text(strings.getString(R.string.cache_limit), style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                "超过上限时按最近使用顺序自动清理最早的文件（始终保留至少一个）",
+                                strings.getString(R.string.cache_summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -526,14 +556,14 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.STORAGE,
-            "清除封面缓存",
-            "清除 删除 清理 封面 缓存 释放 空间",
+            strings.getString(R.string.clear_cache),
+            strings.getString(R.string.clear_cache_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.DeleteSweep,
-                title = if (clearingCoverCache) "清除中…" else "清除封面缓存",
+                title = if (clearingCoverCache) strings.getString(R.string.clearing) else strings.getString(R.string.clear_cache),
                 titleColor = MaterialTheme.colorScheme.error,
-                subtitle = "删除全部封面文件，作品数据、评分与评语不受影响",
+                subtitle = strings.getString(R.string.clear_cache_summary),
                 shape = shape,
                 accent = SettingsAccent.Error,
                 enabled = !clearingCoverCache && !cacheUsageRefreshing,
@@ -542,14 +572,14 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.STORAGE,
-            "清除播放进度",
-            "清除 删除 重置 播放 进度 记忆 位置 数据",
+            strings.getString(R.string.clear_positions),
+            strings.getString(R.string.clear_positions_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.RestartAlt,
-                title = if (clearingProgress) "清除中…" else "清除播放进度",
+                title = if (clearingProgress) strings.getString(R.string.clearing) else strings.getString(R.string.clear_positions),
                 titleColor = MaterialTheme.colorScheme.error,
-                subtitle = "删除所有曲目的记忆播放位置（不影响评分与评语）",
+                subtitle = strings.getString(R.string.clear_positions_summary),
                 shape = shape,
                 accent = SettingsAccent.Error,
                 enabled = !clearingProgress,
@@ -560,24 +590,24 @@ fun SettingsScreen(
         // ---- 关于 ----
         SettingsEntry(
             SettingsSection.ABOUT,
-            "版本",
-            "版本 版本号 oneasmr version",
+            strings.getString(R.string.version),
+            strings.getString(R.string.version_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.Info,
-                title = "版本",
+                title = strings.getString(R.string.version),
                 subtitle = "OneAsmr v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                 shape = shape,
             )
         },
         SettingsEntry(
             SettingsSection.ABOUT,
-            "检查更新",
-            "检查 更新 升级 新版本 下载 安装 github release",
+            strings.getString(R.string.check_updates),
+            strings.getString(R.string.updates_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.SystemUpdate,
-                title = "检查更新",
+                title = strings.getString(R.string.check_updates),
                 subtitle = updateSubtitle(updateState),
                 subtitleColor = if (updateState is UpdateUiState.Failed) {
                     MaterialTheme.colorScheme.error
@@ -608,12 +638,12 @@ fun SettingsScreen(
         },
         SettingsEntry(
             SettingsSection.ABOUT,
-            "开源许可",
-            "开源 许可 协议 授权 第三方 license",
+            strings.getString(R.string.licenses),
+            strings.getString(R.string.licenses_keywords),
         ) { shape ->
             SettingsItem(
                 icon = Icons.Outlined.Description,
-                title = "开源许可",
+                title = strings.getString(R.string.licenses),
                 shape = shape,
                 onClick = { licensesVisible = true },
                 trailing = { SettingsChevron() },
@@ -630,7 +660,7 @@ fun SettingsScreen(
         .filter { searchTerms.isEmpty() || it.matches(searchTerms) }
     val entriesBySection = visibleEntries.groupBy { it.section }
     // 第 0 颗「全部」= 不过滤,其余与 SettingsSection.entries 顺序一一对应。
-    val categoryChips = listOf("全部" to Icons.Outlined.Apps) +
+    val categoryChips = listOf(strings.getString(R.string.all) to Icons.Outlined.Apps) +
         SettingsSection.entries.map { it.chipLabel to it.icon }
 
     Column(
@@ -644,7 +674,7 @@ fun SettingsScreen(
             .padding(bottom = LocalBottomClusterHeight.current),
     ) {
         Text(
-            "设置",
+            strings.getString(R.string.settings),
             style = MaterialTheme.typography.displaySmall,
             modifier = Modifier.padding(top = 16.dp, start = 4.dp),
         )
@@ -673,9 +703,9 @@ fun SettingsScreen(
                     Spacer(Modifier.height(16.dp))
                     SettingsBanner(
                         icon = Icons.Outlined.NewReleases,
-                        title = "发现新版本 v${update.info.versionName}",
-                        subtitle = "当前 v${BuildConfig.VERSION_NAME}，点击查看更新日志",
-                        action = "更新",
+                        title = strings.getString(R.string.version_available, update.info.versionName),
+                        subtitle = strings.getString(R.string.current_version_hint, BuildConfig.VERSION_NAME),
+                        action = strings.getString(R.string.update),
                         onClick = ::onUpdateClick,
                     )
                 }
@@ -683,9 +713,9 @@ fun SettingsScreen(
                     Spacer(Modifier.height(16.dp))
                     SettingsBanner(
                         icon = Icons.Outlined.NewReleases,
-                        title = "新版本已就绪",
-                        subtitle = "v${update.info.versionName} 安装包已下载完成",
-                        action = "安装",
+                        title = strings.getString(R.string.update_ready),
+                        subtitle = strings.getString(R.string.version_downloaded, update.info.versionName),
+                        action = strings.getString(R.string.install),
                         onClick = ::onUpdateClick,
                     )
                 }
@@ -715,18 +745,18 @@ fun SettingsScreen(
     if (clearCacheDialogVisible) {
         AlertDialog(
             onDismissRequest = { viewModel.cancelClearCoverCache() },
-            title = { Text("清除封面缓存？") },
+            title = { Text(strings.getString(R.string.confirm_clear_cache)) },
             text = {
                 Text(
-                    "将删除 covers/ 目录下的全部封面文件。作品数据、评分与评语不受影响。" +
-                        (if (cacheUsageBytes > 0) "（释放约 ${formatCacheBytes(cacheUsageBytes)}）" else ""),
+                    strings.getString(R.string.confirm_clear_cache_body) +
+                        (if (cacheUsageBytes > 0) strings.getString(R.string.space_to_free, formatCacheBytes(cacheUsageBytes)) else ""),
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.confirmClearCoverCache() }) { Text("清除") }
+                TextButton(onClick = { viewModel.confirmClearCoverCache() }) { Text(strings.getString(R.string.clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.cancelClearCoverCache() }) { Text("取消") }
+                TextButton(onClick = { viewModel.cancelClearCoverCache() }) { Text(strings.getString(R.string.cancel)) }
             },
         )
     }
@@ -734,15 +764,15 @@ fun SettingsScreen(
     if (clearProgressDialogVisible) {
         AlertDialog(
             onDismissRequest = { viewModel.cancelClearPlaybackProgress() },
-            title = { Text("清除播放进度？") },
+            title = { Text(strings.getString(R.string.confirm_clear_positions)) },
             text = {
-                Text("将删除所有曲目的记忆播放位置，下次播放从头开始。评分与评语保留。此操作不可撤销。")
+                Text(strings.getString(R.string.confirm_clear_positions_body))
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.confirmClearPlaybackProgress() }) { Text("清除") }
+                TextButton(onClick = { viewModel.confirmClearPlaybackProgress() }) { Text(strings.getString(R.string.clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.cancelClearPlaybackProgress() }) { Text("取消") }
+                TextButton(onClick = { viewModel.cancelClearPlaybackProgress() }) { Text(strings.getString(R.string.cancel)) }
             },
         )
     }
@@ -751,17 +781,17 @@ fun SettingsScreen(
         when (val update = updateState) {
             is UpdateUiState.Available -> AlertDialog(
                 onDismissRequest = { updateDialogVisible = false },
-                title = { Text("发现新版本 v${update.info.versionName}") },
+                title = { Text(strings.getString(R.string.version_available, update.info.versionName)) },
                 text = {
                     Column {
                         Text(
-                            "当前 v${BuildConfig.VERSION_NAME} → v${update.info.versionName}" +
-                                if (update.info.sizeBytes > 0) "（${formatCacheBytes(update.info.sizeBytes)}）" else "",
+                            strings.getString(R.string.version_change, BuildConfig.VERSION_NAME, update.info.versionName) +
+                                if (update.info.sizeBytes > 0) " · ${formatCacheBytes(update.info.sizeBytes)}" else "",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "更新日志：\n" + update.info.changelog.ifEmpty { "（无说明）" },
+                            strings.getString(R.string.release_notes) + update.info.changelog.ifEmpty { strings.getString(R.string.no_release_notes) },
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier
                                 // 高度限制作用于滚动视口，让内部文字按完整内容测量。
@@ -771,16 +801,16 @@ fun SettingsScreen(
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { updateViewModel.download() }) { Text("立即下载") }
+                    TextButton(onClick = { updateViewModel.download() }) { Text(strings.getString(R.string.download_now)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { updateDialogVisible = false }) { Text("以后再说") }
+                    TextButton(onClick = { updateDialogVisible = false }) { Text(strings.getString(R.string.later)) }
                 },
             )
 
             is UpdateUiState.Downloading -> AlertDialog(
                 onDismissRequest = { updateDialogVisible = false },
-                title = { Text("正在下载 v${update.info.versionName}") },
+                title = { Text(strings.getString(R.string.downloading_version, update.info.versionName)) },
                 text = {
                     Column {
                         if (update.total > 0) {
@@ -795,9 +825,9 @@ fun SettingsScreen(
                         Text(
                             if (update.total > 0) {
                                 "${formatCacheBytes(update.downloaded)} / ${formatCacheBytes(update.total)}" +
-                                    "（${(update.downloaded * 100 / update.total).coerceIn(0, 100)}%）"
+                                    " · ${(update.downloaded * 100 / update.total).coerceIn(0, 100)}%"
                             } else {
-                                "已下载 ${formatCacheBytes(update.downloaded)}"
+                                strings.getString(R.string.bytes_downloaded, formatCacheBytes(update.downloaded))
                             },
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -808,14 +838,14 @@ fun SettingsScreen(
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { updateDialogVisible = false }) { Text("后台继续") }
+                    TextButton(onClick = { updateDialogVisible = false }) { Text(strings.getString(R.string.continue_background)) }
                 },
             )
 
             is UpdateUiState.Downloaded -> AlertDialog(
                 onDismissRequest = { updateDialogVisible = false },
-                title = { Text("下载完成") },
-                text = { Text("新版本 v${update.info.versionName} 已就绪，是否现在安装？") },
+                title = { Text(strings.getString(R.string.download_complete)) },
+                text = { Text(strings.getString(R.string.install_version, update.info.versionName)) },
                 confirmButton = {
                     TextButton(onClick = {
                         if (updateViewModel.canRequestInstallPermission()) {
@@ -830,13 +860,13 @@ fun SettingsScreen(
                                 )
                                 updateDialogVisible = false
                             } catch (e: Exception) {
-                                Toast.makeText(appContext, "无法打开安装权限设置，请在系统设置中授权", Toast.LENGTH_LONG).show()
+                                Toast.makeText(appContext, strings.getString(R.string.install_permission_hint), Toast.LENGTH_LONG).show()
                             }
                         }
-                    }) { Text("安装") }
+                    }) { Text(strings.getString(R.string.install)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { updateDialogVisible = false }) { Text("稍后安装") }
+                    TextButton(onClick = { updateDialogVisible = false }) { Text(strings.getString(R.string.install_later)) }
                 },
             )
 
@@ -845,16 +875,16 @@ fun SettingsScreen(
                     updateDialogVisible = false
                     updateViewModel.dismissError()
                 },
-                title = { Text("更新失败") },
+                title = { Text(strings.getString(R.string.update_failed)) },
                 text = { Text(update.message) },
                 confirmButton = {
-                    TextButton(onClick = { updateViewModel.retryAfterError() }) { Text("重试") }
+                    TextButton(onClick = { updateViewModel.retryAfterError() }) { Text(strings.getString(R.string.retry)) }
                 },
                 dismissButton = {
                     TextButton(onClick = {
                         updateDialogVisible = false
                         updateViewModel.dismissError()
-                    }) { Text("关闭") }
+                    }) { Text(strings.getString(R.string.close)) }
                 },
             )
 
@@ -866,22 +896,60 @@ fun SettingsScreen(
         var mirrorInput by remember { mutableStateOf(asmrOneBaseUrl) }
         AlertDialog(
             onDismissRequest = { viewModel.cancelAsmrOneMirrorDialog() },
-            title = { Text("asmr.one 镜像地址") },
+            title = { Text(strings.getString(R.string.mirror)) },
             text = {
                 OutlinedTextField(
                     value = mirrorInput,
                     onValueChange = { mirrorInput = it },
-                    label = { Text("镜像地址") },
+                    label = { Text(strings.getString(R.string.mirror_url)) },
                     placeholder = { Text("https://api.asmr.one") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.setAsmrOneBaseUrl(mirrorInput) }) { Text("确定") }
+                TextButton(onClick = { viewModel.setAsmrOneBaseUrl(mirrorInput) }) { Text(strings.getString(R.string.ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.cancelAsmrOneMirrorDialog() }) { Text("取消") }
+                TextButton(onClick = { viewModel.cancelAsmrOneMirrorDialog() }) { Text(strings.getString(R.string.cancel)) }
+            },
+        )
+    }
+
+    if (languagePickerVisible && activity != null) {
+        AlertDialog(
+            onDismissRequest = { languagePickerVisible = false },
+            title = { Text(strings.getString(R.string.app_language)) },
+            text = {
+                Column(Modifier.selectableGroup()) {
+                    UiLanguage.entries.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .selectable(
+                                    selected = language == option,
+                                    role = Role.RadioButton,
+                                    onClick = {
+                                        languagePickerVisible = false
+                                        language = option
+                                        query = ""
+                                        AppLanguage.select(activity, option)
+                                    },
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = language == option, onClick = null)
+                            Spacer(Modifier.width(16.dp))
+                            Text(option.label(strings))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { languagePickerVisible = false }) {
+                    Text(strings.getString(R.string.cancel))
+                }
             },
         )
     }
@@ -889,23 +957,31 @@ fun SettingsScreen(
     if (licensesVisible) {
         AlertDialog(
             onDismissRequest = { licensesVisible = false },
-            title = { Text("开源许可") },
+            title = { Text(strings.getString(R.string.licenses)) },
             text = { Text(LICENSES_TEXT) },
             confirmButton = {
-                TextButton(onClick = { licensesVisible = false }) { Text("关闭") }
+                TextButton(onClick = { licensesVisible = false }) { Text(strings.getString(R.string.close)) }
             },
         )
     }
 }
 
 /** Settings categories, in display order (also the quick-jump chips). */
-private enum class SettingsSection(val title: String, val chipLabel: String, val icon: ImageVector) {
-    APPEARANCE("外观", "外观", Icons.Outlined.Palette),
-    PLAYBACK("播放", "播放", Icons.Outlined.PlayCircle),
-    LIBRARY("媒体库", "媒体库", Icons.Outlined.LibraryMusic),
-    SCRAPING("刮削", "刮削", Icons.Outlined.TravelExplore),
-    STORAGE("存储与数据", "存储", Icons.Outlined.Storage),
-    ABOUT("关于", "关于", Icons.Outlined.Info),
+private enum class SettingsSection(
+    private val titleRes: Int,
+    private val chipLabelRes: Int,
+    val icon: ImageVector,
+) {
+    APPEARANCE(R.string.appearance, R.string.appearance, Icons.Outlined.Palette),
+    PLAYBACK(R.string.playback, R.string.playback, Icons.Outlined.PlayCircle),
+    LIBRARY(R.string.media_library, R.string.media_library, Icons.Outlined.LibraryMusic),
+    SCRAPING(R.string.scrape, R.string.scrape, Icons.Outlined.TravelExplore),
+    STORAGE(R.string.storage_data, R.string.storage, Icons.Outlined.Storage),
+    ABOUT(R.string.about, R.string.about, Icons.Outlined.Info),
+    ;
+
+    val title: String get() = appString(titleRes)
+    val chipLabel: String get() = appString(chipLabelRes)
 }
 
 /**
@@ -928,6 +1004,7 @@ private class SettingsEntry(
 /** Compact per-root status line under 根文件夹管理 (full details live in ScanRootsScreen). */
 @Composable
 private fun RootStatusLine(entry: ScanRootEntry) {
+    val strings = LocalResources.current
     val revoked = entry.status == RootGrantStatus.REVOKED
     val statusColor = if (revoked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -946,7 +1023,7 @@ private fun RootStatusLine(entry: ScanRootEntry) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = if (revoked) "已失效" else "已授权",
+            text = if (revoked) strings.getString(R.string.missing) else strings.getString(R.string.access_granted),
             style = MaterialTheme.typography.labelMedium,
             color = statusColor,
         )
@@ -956,13 +1033,14 @@ private fun RootStatusLine(entry: ScanRootEntry) {
 /** −/+ stepper for the cover-cache cap, [STEP_MB] per tap. */
 @Composable
 private fun CacheCapStepper(capMb: Int, onStep: (Int) -> Unit) {
+    val strings = LocalResources.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         FilledTonalIconButton(
             onClick = { onStep(-STEP_MB) },
             enabled = capMb > 1,
             modifier = Modifier.size(36.dp),
         ) {
-            Icon(Icons.Outlined.Remove, contentDescription = "减少 $STEP_MB MB")
+            Icon(Icons.Outlined.Remove, contentDescription = strings.getString(R.string.reduce_cache, STEP_MB))
         }
         Text(
             text = "$capMb MB",
@@ -978,25 +1056,25 @@ private fun CacheCapStepper(capMb: Int, onStep: (Int) -> Unit) {
             enabled = capMb < MAX_CAP_MB,
             modifier = Modifier.size(36.dp),
         ) {
-            Icon(Icons.Filled.Add, contentDescription = "增加 $STEP_MB MB")
+            Icon(Icons.Filled.Add, contentDescription = strings.getString(R.string.increase_cache, STEP_MB))
         }
     }
 }
 
 private fun ThemeMode.displayLabel(): String = when (this) {
-    ThemeMode.SYSTEM -> "跟随系统"
-    ThemeMode.LIGHT -> "浅色"
-    ThemeMode.DARK -> "深色"
+    ThemeMode.SYSTEM -> appString(R.string.system_default)
+    ThemeMode.LIGHT -> appString(R.string.light_theme)
+    ThemeMode.DARK -> appString(R.string.dark_theme)
 }
 
 private fun ResumeMode.displayLabel(): String = when (this) {
-    ResumeMode.AUTO -> "自动续播"
-    ResumeMode.ALWAYS_ASK -> "总是询问"
+    ResumeMode.AUTO -> appString(R.string.resume_auto)
+    ResumeMode.ALWAYS_ASK -> appString(R.string.resume_ask)
 }
 
 private fun ScrapingLanguage.displayLabel(): String = when (this) {
-    ScrapingLanguage.ZH -> "简体中文"
-    ScrapingLanguage.JA -> "日本語"
+    ScrapingLanguage.ZH -> appString(R.string.simplified_chinese)
+    ScrapingLanguage.JA -> appString(R.string.japanese)
 }
 
 /** Human-readable byte count for the cache usage row (Task 27). */
@@ -1008,30 +1086,30 @@ internal fun formatCacheBytes(bytes: Long): String {
 
 /** Subtitle under the 检查更新 row for each update UI state. */
 private fun updateSubtitle(state: UpdateUiState): String = when (state) {
-    UpdateUiState.Idle -> "通过 GitHub Releases 获取最新版本"
-    UpdateUiState.Restoring -> "正在恢复下载状态…"
-    UpdateUiState.UpToDate -> "已是最新版本（v${BuildConfig.VERSION_NAME}）"
-    UpdateUiState.Checking -> "正在检查…"
+    UpdateUiState.Idle -> appString(R.string.update_source)
+    UpdateUiState.Restoring -> appString(R.string.restoring_download)
+    UpdateUiState.UpToDate -> appString(R.string.latest_version, BuildConfig.VERSION_NAME)
+    UpdateUiState.Checking -> appString(R.string.checking_updates)
     is UpdateUiState.Available -> {
-        val size = if (state.info.sizeBytes > 0) "，${formatCacheBytes(state.info.sizeBytes)}" else ""
-        "发现新版本 v${state.info.versionName}$size"
+        val size = if (state.info.sizeBytes > 0) " · ${formatCacheBytes(state.info.sizeBytes)}" else ""
+        appString(R.string.update_available, state.info.versionName, size)
     }
-    is UpdateUiState.Downloading -> state.message ?: "正在下载 v${state.info.versionName}…"
-    is UpdateUiState.Downloaded -> "v${state.info.versionName} 安装包已就绪"
+    is UpdateUiState.Downloading -> state.message ?: appString(R.string.downloading_progress, state.info.versionName)
+    is UpdateUiState.Downloaded -> appString(R.string.apk_ready, state.info.versionName)
     is UpdateUiState.Failed -> state.message
 }
 
 /** Trailing action label for the 检查更新 row. */
 private fun updateTrailing(state: UpdateUiState): String = when (state) {
-    UpdateUiState.Idle -> "检查"
+    UpdateUiState.Idle -> appString(R.string.check)
     UpdateUiState.Restoring -> "…"
-    UpdateUiState.UpToDate -> "已是最新"
+    UpdateUiState.UpToDate -> appString(R.string.up_to_date)
     UpdateUiState.Checking -> "…"
-    is UpdateUiState.Available -> "去下载"
+    is UpdateUiState.Available -> appString(R.string.download)
     is UpdateUiState.Downloading ->
-        if (state.total > 0) "${state.downloaded * 100 / state.total}%" else "下载中"
-    is UpdateUiState.Downloaded -> "安装"
-    is UpdateUiState.Failed -> "重试"
+        if (state.total > 0) "${state.downloaded * 100 / state.total}%" else appString(R.string.downloading)
+    is UpdateUiState.Downloaded -> appString(R.string.install)
+    is UpdateUiState.Failed -> appString(R.string.retry)
 }
 
 /**
@@ -1050,16 +1128,16 @@ private fun triggerApkInstall(context: Context, file: File) {
 }
 
 /** Static curated open-source attribution list (no third-party license plugin). */
-private val LICENSES_TEXT: String = listOf(
-    "AndroidX / Jetpack（Activity、Compose、Lifecycle、Navigation、Room、DataStore、WorkManager、Paging）— Apache-2.0",
+private val LICENSES_TEXT: String get() = listOf(
+    "AndroidX / Jetpack (Activity, Compose, Lifecycle, Navigation, Room, DataStore, WorkManager, Paging) — Apache-2.0",
     "Material Components / Material3 — Apache-2.0",
-    "Kotlin、kotlinx-coroutines、kotlinx-serialization — Apache-2.0",
+    "Kotlin, kotlinx-coroutines, kotlinx-serialization — Apache-2.0",
     "Media3 — Apache-2.0",
     "Coil — Apache-2.0",
     "OkHttp — Apache-2.0",
     "Hilt / Dagger — Apache-2.0",
-    "juniversalchardet — MPL-1.1 / GPL / LGPL 三许可",
-    "kikoeru-express（GPL-3.0）— 本项目仅沿用其目录与命名惯例以保持互通，不复制其代码",
+    appString(R.string.charset_license),
+    appString(R.string.interop_credit),
 ).joinToString("\n\n")
 
 private const val STEP_MB = 100

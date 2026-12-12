@@ -49,9 +49,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.oneasmr.app.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -179,7 +183,7 @@ val LocalBottomClusterHeight = compositionLocalOf { 0.dp }
  * deep link) re-runs [NavHostController.handleDeepLink] instead of being
  * silently dropped. Falls back to `activity.intent` when not provided.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun OneAsmrNavHost(
     navController: NavHostController = rememberNavController(),
@@ -268,7 +272,7 @@ fun OneAsmrNavHost(
     val contentBottomPadding = if (isRootRoute) 0.dp else clusterHeightDp.value
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.semantics { testTagsAsResourceId = true },
         // Insets are handled per-screen (safeDrawingPadding) and by the bottom
         // bar itself; Scaffold's default contentWindowInsets would only add the
         // status bar height as plain padding WITHOUT consuming the inset, so
@@ -620,36 +624,37 @@ private fun OneAsmrBottomBar(
     currentRoute: String?,
     onNavigate: (String) -> Unit,
 ) {
+    val strings = LocalResources.current
     NavigationBar {
         NavigationBarItem(
             selected = currentRoute == Routes.LIBRARY,
             onClick = { onNavigate(Routes.LIBRARY) },
-            icon = { Icon(Icons.Filled.Home, contentDescription = "Library") },
-            label = { Text("Library") },
+            icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+            label = { Text(strings.getString(R.string.nav_library)) },
         )
         NavigationBarItem(
             selected = currentRoute == Routes.SINGLES,
             onClick = { onNavigate(Routes.SINGLES) },
-            icon = { Icon(Icons.Filled.VideoLibrary, contentDescription = "Videos") },
-            label = { Text("Videos") },
+            icon = { Icon(Icons.Filled.VideoLibrary, contentDescription = null) },
+            label = { Text(strings.getString(R.string.files)) },
         )
         NavigationBarItem(
             selected = currentRoute == Routes.STATS,
             onClick = { onNavigate(Routes.STATS) },
-            icon = { Icon(Icons.Filled.BarChart, contentDescription = "Stats") },
-            label = { Text("Stats") },
+            icon = { Icon(Icons.Filled.BarChart, contentDescription = null) },
+            label = { Text(strings.getString(R.string.nav_stats)) },
         )
         NavigationBarItem(
             selected = currentRoute == Routes.SEARCH,
             onClick = { onNavigate(Routes.SEARCH) },
-            icon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
-            label = { Text("Search") },
+            icon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            label = { Text(strings.getString(R.string.search)) },
         )
         NavigationBarItem(
             selected = currentRoute == Routes.SETTINGS,
             onClick = { onNavigate(Routes.SETTINGS) },
-            icon = { Icon(Icons.Filled.Settings, contentDescription = "Settings") },
-            label = { Text("Settings") },
+            icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+            label = { Text(strings.getString(R.string.settings)) },
         )
     }
 }

@@ -1,5 +1,8 @@
 package com.oneasmr.app.data.scanner
 
+import com.oneasmr.app.R
+import com.oneasmr.app.appString
+
 /**
  * Resolves a work's stored [Work.relativeDir] (a DISPLAY-NAME path, e.g.
  * "RJ123456/CD1") back into SAF document-ids ([FsPath]) at request time
@@ -41,23 +44,23 @@ class WorkPathResolver(private val fs: DocumentFs) {
     fun resolve(relativeDir: String): Result {
         val segments = relativeDir.split('/').filter { it.isNotBlank() }
         if (segments.isEmpty()) {
-            return Result.NotFound("作品路径为空（相对路径 '$relativeDir'）")
+            return Result.NotFound(appString(R.string.path_empty, relativeDir) { "作品路径为空（相对路径 '$relativeDir'）" })
         }
         var path = FsPath(emptyList())
         for ((index, name) in segments.withIndex()) {
             val entries = try {
                 fs.listChildren(path)
             } catch (e: DocumentReadException) {
-                val where = if (path.isEmpty) "根目录" else "目录 '${path.segments.last()}'"
-                return Result.NotFound("无法读取$where：${e.message}")
+                val where = if (path.isEmpty) appString(R.string.root_folder) { "根目录" } else appString(R.string.named_folder, path.segments.last()) { "目录 '${path.segments.last()}'" }
+                return Result.NotFound(appString(R.string.folder_unreadable, where, e.message) { "无法读取$where：${e.message}" })
             }
             val match = entries.firstOrNull { it.name == name && it.isDirectory }
-                ?: return Result.NotFound("找不到目录 '$name'（相对路径 '$relativeDir'）")
+                ?: return Result.NotFound(appString(R.string.folder_not_found, name, relativeDir) { "找不到目录 '$name'（相对路径 '$relativeDir'）" })
             path += match.documentId
             if (index == segments.lastIndex) {
                 return Result.Found(path = path, documentUri = match.documentUri, displayName = match.name)
             }
         }
-        return Result.NotFound("作品路径 '$relativeDir' 未解析")
+        return Result.NotFound(appString(R.string.path_unresolved, relativeDir) { "作品路径 '$relativeDir' 未解析" })
     }
 }

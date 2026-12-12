@@ -25,9 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.oneasmr.app.R
 import com.oneasmr.app.domain.player.PlaybackSpeed
 
 /** 快捷倍速预设（均为 SUPPORTED 内的 0.1 步进值，不会吸附偏移）。 */
@@ -50,6 +52,7 @@ fun SpeedPickerSheet(
     onSelect: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val strings = LocalResources.current
     var dragValue by remember { mutableFloatStateOf(current) }
     var dragging by remember { mutableStateOf(false) }
     val displayed = if (dragging) dragValue else current
@@ -64,12 +67,12 @@ fun SpeedPickerSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "播放倍速",
+                    strings.getString(R.string.playback_speed),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "关闭")
+                    Icon(Icons.Filled.Close, contentDescription = strings.getString(R.string.close))
                 }
             }
 
