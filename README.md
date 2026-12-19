@@ -1,180 +1,292 @@
-# OneAsmr
+<p align="center">
+  <img src="design/icon/oneasmr-c3-nightwave.svg" width="88" height="88" alt="OneAsmr 声波图标">
+</p>
 
-本地优先的 ASMR 音声作品管理与播放器（Android）。
+<h1 align="center">OneAsmr</h1>
 
-OneAsmr 是一个**纯本地**应用：通过系统文件选择器（Storage Access Framework）授权扫描存储中的音声作品文件夹，建立本地库，手动触发 DLsite 刮削（失败时可选 asmr.one 备用源）补全元数据与封面，然后离线浏览、搜索、评分与播放。**应用不含任何服务器组件**，不上传任何数据。
+<p align="center">
+  Android 本地音声管理与播放器<br>
+  翻阅档案架，跟着字幕听，睡前设好定时。
+</p>
 
-> 目录结构与命名约定（RJ/BJ/VJ 编号、6/8 位作品码、封面/元数据命名）采用与 kikoeru 生态兼容的方案，仅为**互通**考虑（例如同一份本地库可被兼容工具读取）。本项目不是 kikoeru-express 的移植或客户端，不包含任何服务器端代码。
+<p align="center">
+  <a href="https://github.com/HentaiMikuy/OneAsmr/releases/latest"><strong>下载 APK</strong></a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#播放与字幕">播放</a> ·
+  <a href="#收听记录备份与恢复">备份</a> ·
+  <a href="#构建说明">构建</a>
+</p>
 
-## 界面语言
+| 作品网格 | 立体档案架 | 逐行字幕 |
+| :---: | :---: | :---: |
+| [![深色作品库中的九张二次元 ASMR 封面和收听进度标记](docs/screenshots/library.png)](docs/screenshots/library.png) | [![档案架翻到正在播放的《月下狐娘》，底部显示迷你播放器](docs/screenshots/archive.png)](docs/screenshots/archive.png) | [![逐行字幕高亮当前句，底部可快退或快进五秒](docs/screenshots/lyrics.png)](docs/screenshots/lyrics.png) |
 
-默认跟随系统，支持简体中文、English 和日本語。可在「设置 → 外观 → 界面语言」手动切换，Android 13 及以上也可在系统的应用语言设置中切换。界面语言和 DLsite 刮削语言独立设置，切换界面语言会保留作品标题、歌词、字幕和自建收藏夹名称。
+支持 **Android 8.0 及以上**，提供简体中文、English 和日本語界面。无需账号或自建服务器。授权本地文件夹后，断网也能扫描、搜索、播放和查看收听统计。补全在线资料和检查更新需要[联网](#数据与联网)。
 
-- English — Settings → Appearance → App language
-- 日本語 — 設定 → 外観 → アプリの言語
+点击图片可查看原图。两组截图均来自 [v0.2.9](.github/release-notes/0.2.9.md)，使用虚构的作品、字幕和收听记录，示例封面由 AI 生成。
 
-## 功能清单
+> 本文介绍当前分支。单档排序记忆和 NSFW 启动提醒修复已包含在 [v0.2.10](.github/release-notes/0.2.10.md) 中。
 
-- **本地作品库**：通过 SAF 授权扫描任意文件夹，自动识别 RJ/BJ/VJ 作品与 6/8 位编号，构建音轨树——音频 mp3/wav/flac/ogg/opus/aac/m4a、视频 mp4/webm/mkv/mov、文本 lrc/vtt/srt/ass/txt、图片 jpg/jpeg/png/webp；重扫为增量式，并报告新增/更新/失效数量。
-- **DLsite 刮削（手动）**：单条刮削与批量刮削，抓取标题、社团、声优、标签、年龄分级、评分、销量、价格与封面；全局限速（请求间隔 ≥1s、并发 ≤2、失败指数退避），遇到 403/验证码风控或解析失败时标记为可重试的失败，绝不自动触发。
-- **asmr.one 备用源**：DLsite 刮削失败时改用 asmr.one 的 JSON API 补全（仅 RJ 作品，镜像地址可自定义）；其请求与 DLsite 共用同一套全局限速配额，同样只在手动刮削时发起。
-- **浏览与检索**：输入一个字符即可搜索。默认搜索全部字段，可在搜索框左侧选择声优、标题、作品编号、社团或标签。作品编号支持片段匹配，输入完整的 RJ/BJ/VJ 编号可直接查找对应作品。支持 9 种排序字段（编号、发售日期、评分、销量、评论数、价格、均价、标题、随机），除「随机」外都可切换升降序；筛选支持已评分、收听进度与年龄分级（未分级/全年龄/R15/R18）；可按社团、标签、声优维度浏览该维度的全部作品。
-- **作品详情**：评分（1-5 星）、收听进度、评语、分级与销量等刮削元数据；内嵌文本/图片查看器；文件夹失效时提示并可一键重扫修复。
-- **单文件库（单档）**：把下载好的散装音频/视频文件夹授权为「单文件库」根目录，与作品库分开独立管理；从文件名自动解析 YouTube 视频 ID 补全标题、频道与封面，文件名里没有 ID 时可粘贴链接手动关联；支持网格/列表双视图、按加入时间/标题/时长双向排序，网格卡片长按唤出操作菜单，失效条目可一键移除。
-- **收藏夹**：单文件库之上的归属体系，系统「收藏」置顶，可新建自定义收藏夹，爱心按钮一键切换收藏；一个文件可同时属于多个收藏夹，也可多选后批量加入所选收藏夹，重复成员自动忽略。
-- **播放器（Media3 ExoPlayer）**：作品库音频播放页可点击进度条下方的按钮快退或快进 5 秒，支持连续点击。支持播放队列、四档循环（顺序 → 列表循环 → 单曲循环 → 播完暂停）、随机、0.5x-2.0x 倍速（0.1x 步进，另附 6 档常用预设）、睡眠定时（15/30/45/60 分钟或播完当前曲）；后台播放 + 通知栏控制 + 媒体键/耳机键；音频焦点抢占自动暂停；拔耳机自动暂停。
-- **续播记忆**：播放进度按三档策略恢复（≥95% 从头、3%-95% 续播、<3% 从头），跨进程持久化。
-- **收听统计**：本地实际播放时长、连续播放次数、最近 7 天趋势、收听时段分布、常听作品排行与最近收听；暂停和缓冲不计时长。可选用[收听记录备份与恢复](#收听记录备份与恢复)。
-- **LRC 同步歌词**：同目录同名 .lrc 自动匹配，编码先读 BOM、无 BOM 时交给 juniversalchardet 探测（GBK/Shift_JIS/Big5 等），点击歌词行跳转。
-- **视频播放（作品附带视频 / 单档视频）**：全屏沉浸播放；手势为单击呼出控制层、双击左右半屏 ±10 秒、长按任意位置 3x 加速（松手恢复）、横向滑动拖动进度（松手才生效）、左半屏上下滑调亮度 / 右半屏调音量；四档播放策略（顺序 / 列表循环 / 单集循环 / 播完暂停，独立于音频循环偏好）、倍速、退出续播；可在设置里开启「视频后台续播」（关屏或切后台后仅解码音频继续播放）；无法解码时显示错误卡片而非崩溃。
-- **内容安全（NSFW 模式）**：首次启动弹出一次选择；关闭 NSFW 后按年龄分级对封面与曲名打码（未分级/R15/R18 视为敏感，仅「全年龄」豁免），设置页可随时改回；开启「绝对限制」则忽略分级、全部作品一律打码，同时锁死 NSFW 开关不可再开；冷启动动画结束后若仍处于 NSFW 模式，会提醒一次并可直接切到绝对限制或关闭。
-- **设置**：按「外观 / 播放 / 媒体库 / 刮削 / 存储 / 关于」分区筛选并支持全库搜索——外观（界面语言、主题模式、动态取色、启动动画）、播放（续播策略、视频后台续播）、媒体库（根文件夹管理、NSFW 模式、绝对限制）、刮削（刮削语言、asmr.one 备用源与镜像地址、批量刮削入口）、存储（收听记录备份与恢复、封面缓存清理、清除全部记忆播放位置）、关于（版本、检查更新、开源许可）。
-- **启动动画**：冷启动时与系统启动图**无缝衔接**（首帧与平台启动图同色、同尺寸、同位置），随后图标微缩放、柔光舒展与光扫掠过，OneAsmr 字标淡入上浮，最后停留 1.5 秒再淡出露出作品库（动画本身约 0.7 秒，总时长约 2.4 秒）。仅在冷启动播放一次，回前台、转屏、热深链都不会重播；深色模式下使用同一套 `values-night` 品牌底色。可在设置页「外观」分区关闭（默认开启）：关闭后系统启动窗口结束即直接进入主界面，下一次冷启动生效。
+## 快速开始
+
+1. 在 [GitHub Releases](https://github.com/HentaiMikuy/OneAsmr/releases/latest) 的 Assets 中下载并安装 `.apk` 文件。首次打开时选择是否启用 [NSFW 模式](#内容安全)。
+2. 在空作品库点击「添加根文件夹」，或进入「设置 → 媒体库 → 根文件夹管理」。选择下表中的类型，再用系统文件选择器授权目录。
+3. 点击「扫描作品库」。成套音声会出现在「作品库」，单独存放的音频和视频会出现在「单档」。
+
+| 文件夹类型 | 适合的目录 | 扫描结果 |
+| --- | --- | --- |
+| 作品库 | 每部作品都有带编号的文件夹 | 一个作品文件夹对应一部作品，内部保留音轨和附件 |
+| 单文件库 | 录音、播客、下载的视频 | 逐个收录音视频，跳过带作品编号的文件夹及其子目录 |
+| 混合库 | 成套作品和单个文件放在一起 | 同时收录两类内容，作品内的音轨不会重复出现在单档中 |
+
+### 文件夹怎么放
+
+假设手机上有以下目录，授权 **`音声/` 这一层** 并选择「混合库」，就能在作品库看到《月下狐娘》，在单档看到《雨夜打烊·温柔闲聊》。
+
+```text
+音声/
+├── 月下狐娘 [RJ990005]/
+│   ├── cover.jpg
+│   ├── 01 月光下的耳畔哄睡.m4a
+│   ├── 01 月光下的耳畔哄睡.lrc
+│   └── 02 摇曳风铃与狐火摇篮曲.m4a
+└── 助眠切片/
+    ├── 雨夜打烊·温柔闲聊.m4a
+    ├── 雨夜打烊·温柔闲聊.jpg
+    └── 雨夜打烊·温柔闲聊.info.json
+```
+
+- **作品编号**由 `RJ`、`BJ` 或 `VJ` 加 6 位或 8 位数字组成，前缀不区分大小写。扫描时逐层查找，以文件夹名中首个匹配的编号为准。识别到作品后，内部子目录都归入这部作品。
+- **封面和资料**均可省略。作品目录下可放 `cover.jpg`、`folder.jpg` 或以「封面」开头的图片。单档可配同名图片和 yt-dlp 的 `.info.json`，也能读取文件内嵌信息。
+- **添加或移动文件后**，在作品库右上角重新扫描，查看新增、更新和失效数量。若文件夹授权失效，先在「根文件夹管理」中重新授权。仅移除授权不会删除磁盘文件。
+
+## 作品库与单档
+
+| 作品详情 | 单档与收藏 | 收听统计 |
+| :---: | :---: | :---: |
+| [![《雨夜女仆》的封面、年龄分级、星级和已听完标记](docs/screenshots/work.png)](docs/screenshots/work.png) | [![单档列表展示二次元缩略图、时长和已收藏的音频](docs/screenshots/singles.png)](docs/screenshots/singles.png) | [![收听统计中的最近七天柱状图和四个收听时段](docs/screenshots/stats.png)](docs/screenshots/stats.png) |
+
+### 浏览、搜索与排序
+
+- **视图**可在网格、列表和档案架之间切换，应用会记住选择。标题旁显示作品总数。
+- **档案架**用封面的主色为立体书脊上色。左右滑动翻找，拖动下方索引快速定位，点展开的封面进入详情。打开档案架或换播另一部作品时，书架会翻到正在播放的作品。手动浏览、从详情返回或当前筛选排除了这部作品时，书架会保留浏览位置。
+- **搜索**支持单字和编号片段。点搜索框左侧菜单，可限定声优、标题、作品编号、社团或标签。输入完整编号可直接查找，最近搜索可复用或清除。
+- **筛选**支持已评分、收听进度和年龄分级（含未分级）。从作品库右上角菜单还可按社团、标签或声优浏览。
+
+| 页面 | 可选排序 | 重新打开应用后 |
+| --- | --- | --- |
+| 作品库与搜索页 | 编号、发售日期、评分、销量、评论数、价格、均价、标题、随机 | 两页共用上次选择的字段和升降序，默认编号升序。随机模式会保留，顺序会重新打乱 |
+| 单档首页 | 加入时间、标题、时长 | 独立记住字段和升降序，默认最近加入优先。按时长排序时，未知时长始终排在最后 |
+
+再次选择当前排序字段即可反转方向，随机模式除外。单档首页的排序不会改变收藏夹内的顺序。
+
+### 管理作品和收藏
+
+- **作品详情**可在「分组」和「树状」之间切换。分组会按音频格式、视频、图片、文本和特典等整理文件。图片和文字可直接查看，文字编码识别有误时可手动切换。作品标签超过 3 个时，可点「展开全部」查看完整列表。
+- **作品标记**可在详情页设置，包括 1～5 星评分、评语和「收听中」「已听完」「重听中」等进度。点「作品库 → 右上角菜单 → 我标记的作品」可集中查看。详情页还可手动设置年龄分级。
+- **单档**支持网格和列表。点爱心加入系统「收藏」，长按网格卡片打开操作菜单。一个文件可加入多个自建收藏夹，也可多选文件后批量加入，已有条目会自动跳过。
+- **文件失效**时，可在作品详情重新扫描该作品。单档菜单可一次移除所有失效条目。从库中移除条目会清理关联记录，磁盘上的原文件会保留。
+
+### 补全标题、封面和标签
+
+扫描时只读取本地内容。想补全在线资料时，再手动执行以下操作。
+
+| 操作 | 入口与效果 |
+| --- | --- |
+| 单部作品刮削 | 在作品详情右上角选择「刮削」，从 DLsite 获取标题、社团、声优、标签、封面等。连续选择多部作品会按顺序排队，重复请求会合并 |
+| 批量刮削 | 在作品库右上角菜单选择未刮削作品或重试失败作品。可查看进度或取消任务。「设置 → 刮削」显示待处理数量 |
+| 单档在线补全 | 从单档菜单选择「在线补全信息」，按 YouTube 视频 ID 获取标题、频道和缩略图。文件名末尾的 `[11位视频ID]` 可自动识别，也可用「关联视频链接」粘贴链接或 ID |
+
+在「设置 → 刮削」可选简体中文或日语。启用 asmr.one 备用源后，DLsite 获取失败的 RJ 作品可尝试从备用源补全，支持自定义镜像地址。
+
+## 播放与字幕
+
+### 作品音频
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 回听一句 | 点进度条下方的快退或快进按钮，每次跳转 5 秒，可连续点击 |
+| 跟着字幕听 | 有字幕时显示上句、当前句和下句。上滑、点击预览或点「字幕」进入逐行视图，点任意一句跳到对应时间 |
+| 返回上一页 | 在播放页下滑，或点击左上角返回按钮 |
+| 调整播放队列 | 打开队列可跳到指定音轨、移动或移除条目。选「播完列表」「列表循环」「单曲循环」或「播完暂停」，随机播放可单独开关 |
+| 调整语速 | 在 0.5×～2.0× 之间按 0.1× 调整，也可直接选择常用倍速 |
+| 睡前定时 | 选择 15、30、45、60 分钟或「播完当前曲」，到时音量渐弱并暂停 |
+
+播放器使用 Media3 ExoPlayer，支持后台播放、通知栏和耳机媒体键控制。拔下耳机或失去音频焦点时会自动暂停。点迷你播放器可回到播放页，向左或向右划走会停止播放。
+
+**断点续播**按音轨记录位置。已播放 3%～95% 时从记忆位置继续，不足 3%、超过 95% 或时长未知时从头播放。当前「总是询问」选项仍沿用自动续播逻辑，暂时不会弹出询问框。
+
+### 视频与单档播放
+
+| 手势 | 效果 |
+| --- | --- |
+| 单击画面 | 显示或隐藏控制栏，可锁定以防误触 |
+| 双击左半屏 / 右半屏 | 快退 / 快进 10 秒 |
+| 左右滑动 | 预览目标时间，松手跳转 |
+| 在左半屏 / 右半屏上下滑动 | 调整亮度 / 音量 |
+| 长按画面 | 临时以 3× 播放，松手恢复原倍速 |
+
+- **播放列表**随入口变化。从作品详情打开视频可切换同一作品的视频。从单档首页打开文件可切换同目录条目，从收藏夹打开则按夹内顺序播放。每个文件独立记忆位置。
+- **视频播放模式**包括顺序播放、列表循环、单集循环和播完暂停，与作品音频的播放模式分别保存。
+- **视频后台续播**默认开启。锁屏或切到后台时，视频会继续播放声音。退出单档视频页也能继续听，退出作品附带的视频页则会结束该视频的播放。关闭此选项后，离开时会暂停视频。纯音频单档仍可在后台播放。
+
+### 文件格式与字幕匹配
+
+| 类型 | 可识别的扩展名 |
+| --- | --- |
+| 音频 | `mp3`、`wav`、`flac`、`ogg`、`opus`、`aac`、`m4a` |
+| 视频 | `mp4`、`webm`、`mkv`、`mov` |
+| 文本与字幕 | `lrc`、`vtt`、`srt`、`ass`、`txt` |
+| 图片 | `jpg`、`jpeg`、`png`、`webp` |
+
+作品音频会在同一目录中按 **LRC → VTT → SRT → TXT** 的顺序查找字幕。例如，`01.mp3` 可以搭配 `01.lrc` 或 `01.mp3.vtt`。TXT 需要包含 LRC 时间标记才能同步。ASS 可作为文本查看。实际音视频解码能力取决于设备和文件编码。
 
 ## 收听记录备份与恢复
 
-1. 进入「收听统计 → 备份」或「设置 → 存储与数据 → 收听记录备份与恢复」，点击「选择文件夹并开启自动备份」。建议在手机的「文档」下新建一个专用文件夹，例如 `Documents/OneAsmr`。
-2. 授权后会立即备份已有的收听记录。若当前没有记录，会在首次记录到实际播放时长后生成 `OneAsmr-listening-日期-时间-毫秒.json`。之后在暂停、切换曲目和连续播放每满 5 分钟时更新。计划卸载前，建议先暂停、点击「立即备份」，再确认上次备份时间和文件名。
-3. 重新安装后，进入同一页面，点击「从备份文件恢复」，选择原文件夹中最新的完整 JSON 文件。核对时间和记录数，点击「合并恢复」。即使还没重新扫描作品库，也能查看统计。重复导入同一次收听只保留较长的时长。
-4. 重新选择文件夹，即可继续自动备份。正常更新时，应用会先写入并读回新文件，确认包含旧记录后再清理上一份。关闭自动备份或更换文件夹时，原有文件会保留。
+「统计」展示累计、今天和最近 7 天的收听时长、播放次数、活跃天数、每日趋势和时段分布，还可查看最常听的 5 部作品和最近 5 条记录。统计按实际播放时间计算，暂停和缓冲不计时，拖动进度条或加快播放不会增加实际收听时长。
 
-备份默认关闭。文件以明文包含作品与曲目标识、标题、收听时间和时长，建议保存在私人文件夹中。只备份收听统计所需的记录，不含媒体文件、续播位置、评分、收藏夹和设置。当前单份备份的读取上限为 32 MB。
+**自动备份默认关闭。** 备份仅含收听记录，JSON 文件会以明文保存作品名、曲名、标识、收听时间和时长。请妥善保管。媒体文件、续播位置、评分、评语、收藏夹和设置均不在备份范围内。
 
-## 构建说明
+1. **开启备份**　进入「统计 → 备份」或「设置 → 存储与数据 → 收听记录备份与恢复」，点击「选择文件夹并开启自动备份」。建议在手机的「文档」下新建专用目录，例如 `Documents/OneAsmr`。
+2. **确认已保存**　已有记录会立即备份。没有记录时，首次产生收听记录后才会创建文件。此后在暂停、切换曲目和连续播放每满 5 分钟时自动更新。卸载前请先暂停，点「立即备份」，确认上次备份时间和文件名。
+3. **恢复记录**　重装后点「从备份文件恢复」，选择原目录中的 `OneAsmr-listening-*.json`（最大 32 MB），核对时间和记录数后点「合并恢复」。已有统计会保留，同一条记录取收听时长较长的一份。无需先扫描媒体库。
+4. **继续备份**　恢复后重新选择文件夹即可。应用会先写入并读回新文件，确认覆盖旧记录后再清理旧备份。关闭自动备份或更换目录时，旧文件会保留。
 
-要求：JDK 17（`compileOptions` 与 Kotlin `jvmTarget` 均为 17）、Android SDK（`local.properties` 中配置 `sdk.dir`）。Gradle wrapper 固定在 9.7.0；`compileSdk` / `targetSdk` 为 37，`minSdk` 为 26（Android 8.0）。
+## 设置与隐私
 
-```bash
-# 调试 APK（可安装、可调试）
-./gradlew :app:assembleDebug
-# 产物：app/build/outputs/apk/debug/app-debug.apk
+设置页可按分类筛选。搜索时会查找所有分类，多个关键词用空格隔开，清空搜索后返回之前的分类。
 
-# 发布 APK（R8 混淆 + 资源压缩，已签名，可直接安装）
-./gradlew :app:assembleRelease
-# 产物：app/build/outputs/apk/release/app-release.apk
+### 界面语言与外观
 
-# 单元测试（约 880 个用例）
-./gradlew :app:testDebugUnitTest
+- 在「设置 → 外观 → 界面语言」切换简体中文、English 或日本語，默认跟随系统。Android 13 及以上也可在系统中单独设置应用语言。界面语言与刮削语言相互独立，切换语言不会改写作品标题、字幕或收藏夹名称。
+  - English · Settings → Appearance → App language
+  - 日本語 · 設定 → 外観 → アプリの言語
+- 主题可跟随系统或固定为浅色、深色。Android 12 及以上可开启动态取色。启动动画默认开启，可在「外观」关闭，下次冷启动生效。切回前台或旋转屏幕不会重播动画。
 
-# 直接安装到已连接的设备/模拟器
-adb install -r app/build/outputs/apk/release/app-release.apk
-```
+### 内容安全
 
-**关于发布签名**：`release` 变体按环境变量决定签名方式——未提供 `RELEASE_KEYSTORE_B64` 等四个变量时回退到 debug key（`signingConfigs.getByName("debug")`），保证本地 `assembleRelease` 产出的 APK 开箱即装；CI 上四个 Secret 齐备时改用独立的 `ciRelease` 配置（把 base64 还原为 `build/release.keystore` 后签名）。**正式发布必须使用独立密钥**，否则升级包与已安装版本的签名不一致，系统会拒绝覆盖安装。密钥生成与 GitHub Secrets 配置见下文「签名密钥（重要）」。
+首次启动时选择是否启用 NSFW 模式，之后可在「设置 → 媒体库」调整。以下规则适用于作品封面与曲名，也会影响迷你播放器和媒体通知。
 
-## 权限说明
+| 模式 | 显示规则 |
+| --- | --- |
+| 安全模式（关闭 NSFW） | 全年龄作品正常显示。未分级、R15、R18 作品的封面模糊显示，曲名替换为编号 |
+| NSFW 模式 | 完整显示作品封面和曲名 |
+| 绝对限制 | 所有作品都模糊封面并隐藏曲名，NSFW 开关暂时不可用。解除限制后恢复之前的选择 |
 
-应用声明的最小权限集（不含任何存储、定位、通讯录等敏感权限；文件访问全部通过系统文件选择器 SAF 完成）：
+完成首次选择后，每次以 NSFW 模式冷启动应用时会提醒一次。可直接选择「关闭 NSFW 模式」「切换为绝对限制」或「保持当前模式」。开启启动动画时在动画结束后提醒，关闭动画时进入主界面就会提醒。**在设置页手动开启 NSFW 或解除绝对限制不会触发启动提醒。**
+
+### 数据与联网
+
+作品索引、评分、收藏夹、播放位置、收听统计和偏好保存在应用本地。应用通过 Android 系统文件选择器（SAF）访问你授权的目录。开启备份后，应用还会在所选目录写入收听记录文件。
+
+在「设置 → 存储与数据」可调整封面缓存上限（默认 500 MB），也可分别清除下载的封面缓存或全部记忆播放位置。清除播放进度后，下次从头播放，评分与评语会保留。
+
+| 何时联网 | 请求内容 |
+| --- | --- |
+| 手动刮削作品 | 按作品编号向 DLsite 请求资料和封面。启用备用源后，可能向 asmr.one 或你指定的镜像请求 RJ 作品资料 |
+| 手动补全单档或关联视频 | 按视频 ID 请求 YouTube oEmbed 信息及缩略图 |
+| 应用进程启动或手动检查更新 | 读取 Cloudflare Pages 的版本信息，失败时尝试 GitHub Releases。选择下载后由系统下载 APK |
+
+以上请求无需上传本地媒体文件或收听记录。扫描不会自动刮削。作品资料与封面的抓取仅供个人学习与自用，请遵守来源站点的服务条款，勿再分发。刮削请求间隔至少 1 秒，批量任务最多并行处理 2 部作品。临时网络错误会退避重试，遇到站点访问限制时不会绕过验证。
+
+<details>
+<summary>查看 Android 权限及用途</summary>
 
 | 权限 | 用途 |
 | --- | --- |
-| `INTERNET` | DLsite / asmr.one 刮削、封面下载、更新检查与安装包下载（Cloudflare Pages 镜像，回退 GitHub Releases） |
-| `ACCESS_NETWORK_STATE` | 合并自依赖库（应用代码本身不读取网络状态） |
-| `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | 后台播放的前台服务（targetSdk 34+ 要求） |
-| `POST_NOTIFICATIONS` | 播放通知（Android 13+ 运行时请求；媒体会话通知本身豁免该权限，拒绝后仍可播放） |
-| `WAKE_LOCK` | 锁屏后保持播放稳定 |
-| `REQUEST_INSTALL_PACKAGES` | 应用内自更新时把下载好的 APK 交给系统安装器（仍需用户在系统设置里授权一次「安装未知应用」） |
-| `RECEIVE_BOOT_COMPLETED` | 合并自 WorkManager：设备重启后恢复已排队的后台任务（如扫描作业） |
+| `INTERNET` | 在线补全、获取封面、检查更新和下载 APK |
+| `ACCESS_NETWORK_STATE` | 由依赖库合并声明，用于网络状态判断 |
+| `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MEDIA_PLAYBACK` | 后台播放的前台服务 |
+| `POST_NOTIFICATIONS` | 播放通知，Android 13 及以上会请求授权，拒绝后仍可播放 |
+| `WAKE_LOCK` | 保持锁屏播放稳定 |
+| `REQUEST_INSTALL_PACKAGES` | 将更新包交给系统安装器，安装前需由用户授权 |
+| `RECEIVE_BOOT_COMPLETED` | 由 WorkManager 引入，重启后重新安排待处理的后台任务 |
 
-> 构建时 AndroidX 还会自动注入一条应用私有、签名级的 `com.oneasmr.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，仅用于运行时注册的广播接收器，不对用户数据产生额外访问。
+AndroidX 还会合并应用私有的签名级权限 `com.oneasmr.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，用于动态注册广播接收器。应用无需申请全盘存储权限。
 
-作品库、评分、进度、收听统计和设置保存在应用本地（Room + DataStore）。开启收听记录备份后，应用还会将备份文件写入用户授权的文件夹。
+</details>
 
-## DLsite / asmr.one 刮削免责声明
+## 构建说明
 
-- 刮削功能**仅供个人学习与自用**，请遵守 DLsite 与 asmr.one 的服务条款与当地法律法规。
-- 刮削**只能由用户手动触发**（单条或批量按钮），应用不会自动发起任何请求。
-- 请求已做**限速**：全局至少 1 秒间隔、最多 2 个并发、失败指数退避；遇到 403/验证码风控（BLOCKED）立即停止并报错，不绕过任何反爬机制。asmr.one 备用源与 DLsite 共用这一套全局配额。
-- **站点结构变动可能导致刮削失效**：解析失败会将该作品标记为可重试的失败并给出提示，应用本身不受影响。
-- asmr.one 仅作为 DLsite 失败后的**兜底补全**，只处理 RJ 作品，不替代 DLsite 的首选地位；镜像地址可自定义，但同样受上述限速约束。
-- 刮削所得元数据与封面仅用于本地管理，请勿再分发。
+使用 JDK 17 和 Android SDK 37，在项目根目录的 `local.properties` 中设置 `sdk.dir`。项目使用 [Gradle Wrapper 9.7.0](gradle/wrapper/gradle-wrapper.properties)，[应用构建脚本](app/build.gradle.kts) 中的 `minSdk` 为 26，`compileSdk` 和 `targetSdk` 均为 37。
+
+| 用途 | 命令 | 产物 |
+| --- | --- | --- |
+| 构建调试版 | `./gradlew :app:assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk` |
+| 构建发布版 | `./gradlew :app:assembleRelease` | `app/build/outputs/apk/release/app-release.apk` |
+| 运行本地单元测试 | `./gradlew :app:testDebugUnitTest` | `app/build/reports/tests/testDebugUnitTest/` |
+
+本地安装可使用 `adb install -r app/build/outputs/apk/debug/app-debug.apk`。发布版开启 R8 和资源压缩。**未设置 `RELEASE_KEYSTORE_B64` 时，本地发布版使用调试签名**，无法直接覆盖使用正式签名的安装包。
+
+<details>
+<summary>应用内页面链接与目录兼容性</summary>
+
+可用 `oneasmr://library`、`oneasmr://singles`、`oneasmr://search`、`oneasmr://stats`、`oneasmr://settings` 打开对应页面。已收录的作品可通过编码后的本地 ID 访问，例如 `oneasmr://work/local%3ARJ990005`。完整路由见 [OneAsmrNavHost](app/src/main/java/com/oneasmr/app/navigation/OneAsmrNavHost.kt)。
+
+作品编号和部分文件命名兼容 kikoeru 生态，便于多个工具共用同一份本地库。OneAsmr 独立运行，不含 kikoeru-express 服务端或客户端代码。
+
+</details>
 
 ## 自动更新与发布
 
-应用内置自更新（设置页「关于」→「检查更新」）。版本以 GitHub Releases 为准，App 优先读取它在 Cloudflare Pages 上的镜像（`https://oneasmr.pages.dev/latest.json`，APK 也托管在那里），镜像不可用时回退到 GitHub API。整体流程：
+日常使用时可打开「设置 → 关于 → 检查更新」。发现新版本或安装包已就绪时，设置页在「全部」且未搜索的状态下会显示横幅。查看更新说明后可选择下载，让系统在后台继续任务，下次打开时可查看进度或继续安装。
 
-1. 准备发布时才递增 `app/build.gradle.kts` 中的 `versionCode` / `versionName`（一个版本可以包含多笔改动；日常开发、本地自测的改动**不要**递增，避免一笔改动占掉一个版本号）。
-2. 提交并推送一个版本标签（标签名即版本号，需与 `versionName` 对应）：
+更新包必须使用 HTTPS 下载。应用通过系统 `DownloadManager` 保存到应用专属下载目录，安装前检查文件大小，更新源提供摘要时还会核对 SHA-256。通过校验后由系统安装器确认安装。首次安装更新时，可能需要允许 OneAsmr 安装未知来源的应用。
 
-   ```bash
-   git tag v0.2.6
-   git push origin v0.2.6
-   ```
+### 维护者发版流程
 
-3. 可选但推荐：为新版本写一份精选说明 `.github/release-notes/<版本号>.md`（文件名**不带** `v` 前缀，如 `.github/release-notes/0.2.6.md`），随标签一起推送。
+1. 只在发版时同步递增 [`versionCode` 和 `versionName`](app/build.gradle.kts)。前者单调递增，后者使用 `major.minor.patch` 格式。日常提交不占用新版本号。
+2. 建议在 [`.github/release-notes/`](.github/release-notes/) 写好对应版本的 Markdown 说明，文件名不带 `v`，可参考 [0.2.9.md](.github/release-notes/0.2.9.md)。发布时优先使用该文件，缺失时从提交标题生成说明。
+3. 提交并推送发版改动，在同一提交上创建并推送与 `versionName` 一致的标签。标签格式为 `vX.Y.Z`，例如 `v0.2.9`。
+4. [Release 工作流](.github/workflows/release.yml) 检查签名配置，构建并发布 `OneAsmr-vX.Y.Z.apk`，随后调用[更新源工作流](.github/workflows/update-feed.yml)。发布后核对 GitHub Release 的附件和镜像中的版本号。
 
-4. GitHub Actions（`.github/workflows/release.yml`）自动执行：校验签名密钥 → `assembleRelease` → 重命名产物 → 生成更新说明 → 创建 Release 并附带 APK → 把该 Release 发布到 Cloudflare Pages 更新源（`.github/workflows/update-feed.yml`，见下文「Cloudflare 更新源」）。更新说明的取值规则是「**精选说明优先**」：存在 `.github/release-notes/<版本号>.md` 就用它，否则按该标签以来的提交标题自动分组生成（`feat` → ✨新增、`fix` → 🐛修复、其余 → 🔧其他）。Release 说明会作为应用内「检查更新」展示的更新日志。
-
-5. 已发布 Release 的说明写错时不必重新打标签：修改 `.github/release-notes/<版本号>.md` 后推送到 `main`，`.github/workflows/sync-release-notes.yml` 会把新内容同步到对应 Release（也可在 Actions 里手动触发并指定标签），随后重新发布更新源，让 App 看到的更新日志一并刷新。
-
-6. 旧版本 App 启动时静默检查一次；发现新版本 → 设置页「检查更新」行显示「发现新版本」。点击「去下载」→ 下载完成 →「安装」（首次安装需在系统设置中授权「安装未知应用」一次）。
+如需修订已发布版本的说明，将对应文件的修改推送到 `main` 即可。[同步工作流](.github/workflows/sync-release-notes.yml) 只更新已存在的 Release 并刷新最新更新源，无需重打标签。也可在 Actions 手动运行「Sync release notes」，输入带 `v` 的标签。一次推送改动多个说明文件时，自动任务只处理变更列表中的最后一个文件，其余版本请分别手动同步。
 
 ### 签名密钥（重要）
 
-App 的自动更新依赖**签名一致**：升级包必须与已安装版本使用同一密钥签名，否则系统拒绝覆盖安装（只能卸载重装）。发布用专用密钥：
+**后续版本必须沿用原发布签名才能覆盖安装。** 已有正式版的项目请保留原密钥及其备份。请勿将密钥库、密码或其 Base64 内容提交到仓库。
+
+<details>
+<summary>首次配置发布签名与 GitHub Actions Secrets</summary>
+
+仅在首次创建独立发行渠道时生成新密钥。以下命令会交互式询问密码，建议在仓库外的受保护目录中执行。
 
 ```bash
-# 生成（仅一次，妥善保管，勿提交仓库）
 keytool -genkeypair -v -keystore release.keystore \
   -alias oneasmr -keyalg RSA -keysize 2048 -validity 10000
 
-# 转为 base64 以备存入 GitHub Secrets
-base64 -i release.keystore   # macOS/Linux
+# 在私有终端中生成 RELEASE_KEYSTORE_B64 的值
+base64 < release.keystore | tr -d '\n'
 ```
 
-在 GitHub 仓库 Settings → Secrets and variables → Actions 中配置四个密钥：
+在 GitHub 仓库的 Settings → Secrets and variables → Actions 中配置四个 Secrets。发布工作流缺少任意一项都会停止。
 
 | Secret | 内容 |
 | --- | --- |
-| `RELEASE_KEYSTORE_B64` | `release.keystore` 的 base64 |
-| `RELEASE_KEYSTORE_PASSWORD` | keystore 密码 |
-| `RELEASE_KEY_ALIAS` | 别名（如 `oneasmr`） |
-| `RELEASE_KEY_PASSWORD` | 密钥密码 |
+| `RELEASE_KEYSTORE_B64` | 密钥库的 Base64 编码内容 |
+| `RELEASE_KEYSTORE_PASSWORD` | 密钥库密码 |
+| `RELEASE_KEY_ALIAS` | 密钥别名，例如 `oneasmr` |
+| `RELEASE_KEY_PASSWORD` | 对应密钥的密码 |
 
-本地开发不设置这些环境变量时，`assembleRelease` 自动回退用 debug 密钥签名（可直接安装，仅用于自测；覆盖安装仅在同一机器生成的包之间成立）。
+</details>
 
 ### Cloudflare 更新源
 
-GitHub API 对未登录请求按 IP 限流（60 次/小时），共用代理或运营商出口 IP 的用户很容易触发。因此每次发版后，`.github/workflows/update-feed.yml` 会把最新 Release 镜像到 Cloudflare Pages（免费套餐，静态文件请求不计量）：
+[更新检查逻辑](app/src/main/java/com/oneasmr/app/data/update/UpdateRepository.kt) 优先读取 [Cloudflare Pages 镜像](https://oneasmr.pages.dev/latest.json)（超时 10 秒），请求或解析失败时尝试 [GitHub Releases API](https://api.github.com/repos/HentaiMikuy/OneAsmr/releases/latest)（超时 30 秒）。应用采用首个有效结果。**如果镜像仍能访问但版本过旧，应用不会再向 GitHub 核对。**
 
-- `latest.json`：与 GitHub「latest release」接口同结构（`tag_name`、`body`、`assets[].browser_download_url / size / digest`），App 两边用同一套解析。
-- `apk/OneAsmr-vX.Y.Z.apk`：安装包本体。Pages 单文件上限 25 MiB，超过时 `latest.json` 改为指向 GitHub 下载地址。
+<details>
+<summary>部署镜像与排查版本不同步</summary>
 
-一次性配置：
+1. 在 Actions Secrets 中配置 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`，令牌需要目标账户的 Cloudflare Pages 编辑权限。未配置时工作流会跳过部署。
+2. 在 Actions 运行「Publish update feed」。工作流会创建或复用 Pages 项目，默认项目名为 `oneasmr`。如使用其他项目或域名，请同步修改仓库变量 `CLOUDFLARE_PAGES_PROJECT`、`UPDATE_FEED_BASE_URL` 和 [`UpdateRepository.kt`](app/src/main/java/com/oneasmr/app/data/update/UpdateRepository.kt) 中的 `FEED_URL`。已安装版本仍使用打包时的地址。
+3. [生成脚本](.github/scripts/build-update-feed.sh) 从最新 Release 下载 APK，计算 SHA-256，并在 GitHub 提供摘要时比对。脚本生成 `latest.json`，将不超过 25 MiB 的 APK 一同部署到 `apk/`，更大的安装包沿用 GitHub 下载链接。
+4. 工作流会检查线上 `latest.json` 的 `tag_name`。如果版本仍然滞后，核对部署域名和最新 Release，重新运行「Publish update feed」即可，无需重新发布 APK。
 
-1. 在 Cloudflare 控制台创建自定义令牌（推荐 Account settings → 帐户 API 令牌；My Profile → API 令牌也可以），只授予账户级权限 **Cloudflare Pages Edit**。新版界面按产品分组，在「搜索权限组」中输入 `Pages` 即可找到，勾选其中的 Edit。
-2. 在 GitHub 仓库 Settings → Secrets and variables → Actions 中添加两个 Secret：
-
-   | Secret | 内容 |
-   | --- | --- |
-   | `CLOUDFLARE_API_TOKEN` | 上一步创建的令牌 |
-   | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 账户 ID（控制台 Workers & Pages 页面右侧可见） |
-
-3. 在 Actions 中手动运行一次「Publish update feed」，把当前最新版本发布上去。首次运行会自动创建名为 `oneasmr` 的 Pages 项目，地址为 `https://oneasmr.pages.dev`。
-
-说明：
-
-- 未配置这两个 Secret 时该工作流只给出警告并跳过，发版不受影响，App 继续走 GitHub API。
-- 部署后工作流会请求线上的 `latest.json` 核对版本号。若 Pages 分配的子域名不是 `oneasmr.pages.dev`（项目名被占用），或改用自定义域名，需要同时修改仓库变量 `UPDATE_FEED_BASE_URL`（项目名对应变量 `CLOUDFLARE_PAGES_PROJECT`）和 `ReleaseUpdateRepository.kt` 中的 `FEED_URL`。
-- 镜像部署失败时，App 仍会认为镜像里的旧版本是最新版，直到镜像更新。此时在 Actions 中重新运行「Publish update feed」即可，不必重新发版。
-- 更新地址写在 App 里，只对包含此改动的版本生效；旧版本仍只请求 GitHub，因此 GitHub Release 需要继续发布。
-- `*.pages.dev` 在中国大陆访问不稳定；如有需要，可在 Pages 项目中绑定自定义域名，并按上一条同步修改地址。
-
-### 检查更新实现要点
-
-- 检查：依次请求两个更新源，用第一个给出可用结果的。① Cloudflare Pages 镜像 `https://oneasmr.pages.dev/latest.json`（总超时 10 秒，连不上时尽快切换）；② GitHub API `https://api.github.com/repos/HentaiMikuy/OneAsmr/releases/latest`（公开仓库无需鉴权，未登录限流 60 次/小时/IP）。镜像出现网络错误、HTTP 错误、数据无法解析或缺少 APK 时改用 GitHub；镜像返回已是最新版时直接采用，不再请求 GitHub。两个源都失败时，显示 GitHub 那一侧的错误信息。
-- 版本比较：语义化比较 `major.minor.patch`，标签如 `v0.2.6`。
-- 下载：交给 Android 系统 DownloadManager，写入应用专属的 `getExternalFilesDir(DIRECTORY_DOWNLOADS)/update/`，显示系统下载通知；网络中断时由系统等待网络或重试，不受应用请求的 30 秒总超时限制。
-- 恢复：保存下载任务编号和版本信息，重新进入设置页或重启应用后恢复进度及安装入口；“后台继续”后仍可点击检查更新一栏查看下载或安装。
-- 校验：仅接受系统标记为成功的任务，核对安装包大小；更新源提供 SHA-256 时同时核对摘要（镜像的摘要由 CI 计算，并已与 GitHub 的摘要比对一致）。失败任务及文件会清理，重试直接重新下载；覆盖安装成功后下次进入设置会清理旧任务和安装包。
-- 安装：FileProvider（`${applicationId}.fileprovider`）+ `ACTION_VIEW` 交给系统安装器；需要 `REQUEST_INSTALL_PACKAGES` 权限与一次「安装未知应用」授权。
-- 授权：使用 `canRequestPackageInstalls()` 检查权限，授权返回后继续安装；取消授权或选择稍后安装时保留安装包和入口。
+</details>
 
 ## 许可证
 
-本项目采用 **MIT License**（见下）。
-
-选择说明：OneAsmr 为个人本地应用，代码全部原创，**未复制任何第三方代码片段**。虽然 kikoeru 生态（含 kikoeru-express，GPL-3.0）的目录/命名约定被本项目参考为互通规范，但那只涉及文件命名规则本身，不构成代码复制，因此本项目不声明 GPL。各第三方依赖（Media3、Room、Hilt、Coil、jsoup 等）保留各自许可证，详见设置页「关于」中的开源许可列表。
+OneAsmr 采用 MIT License。第三方依赖各自遵循其许可证，详见应用内「设置 → 关于」中的开源许可。
 
 ```
 MIT License
