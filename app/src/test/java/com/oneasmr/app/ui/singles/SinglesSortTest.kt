@@ -3,6 +3,8 @@ package com.oneasmr.app.ui.singles
 import com.oneasmr.app.data.local.ScrapeStatus
 import com.oneasmr.app.data.local.SingleFile
 import com.oneasmr.app.data.local.SingleFileKind
+import com.oneasmr.app.data.local.settings.SinglesOrder
+import com.oneasmr.app.data.local.settings.SinglesSort
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

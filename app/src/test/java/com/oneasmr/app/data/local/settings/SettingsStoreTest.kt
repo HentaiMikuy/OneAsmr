@@ -3,6 +3,7 @@ package com.oneasmr.app.data.local.settings
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.oneasmr.app.data.local.TestDataStoreFile
+import com.oneasmr.app.data.local.WorkOrder
 import com.oneasmr.app.domain.player.VideoRepeatMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -157,6 +158,38 @@ class SettingsStoreTest {
         val dataStore = tf.open()
         dataStore.edit { it[stringPreferencesKey("singles_view_mode")] = "CAROUSEL" }
         assertEquals(LibraryViewMode.LIST, storeIn(dataStore).singlesViewMode.first())
+    }
+
+    @Test
+    fun `singles sort remembers field and direction across restarts independently of the work library`() = runTest {
+        val tf = file("singles-sort")
+        val store = storeIn(tf.open())
+        assertEquals(SinglesSort(SinglesOrder.ADDED, descending = true), store.singlesSort.first())
+
+        store.updateSinglesSort { it.select(SinglesOrder.TITLE) }
+        store.updateSinglesSort { it.select(SinglesOrder.TITLE) }
+        val restarted = storeIn(tf.restart())
+        assertEquals(SinglesSort(SinglesOrder.TITLE, descending = true), restarted.singlesSort.first())
+
+        restarted.updateSinglesSort { it.select(SinglesOrder.DURATION) }
+        restarted.updateSinglesSort { it.copy(descending = false) }
+        restarted.setLibrarySort(WorkOrder.RELEASE_DATE, descending = true)
+        val reopened = storeIn(tf.restart())
+        assertEquals(SinglesSort(SinglesOrder.DURATION, descending = false), reopened.singlesSort.first())
+        assertEquals(WorkOrder.RELEASE_DATE, reopened.librarySortOrder.first())
+        assertTrue(reopened.librarySortDescending.first())
+    }
+
+    @Test
+    fun `missing singles direction uses field default and unknown field resets the whole sort`() = runTest {
+        val dataStore = file("singles-sort-corrupt").open()
+        val store = storeIn(dataStore)
+        val key = stringPreferencesKey("singles_sort_order")
+        dataStore.edit { it[key] = "TITLE" }
+        assertEquals(SinglesSort(SinglesOrder.TITLE, descending = false), store.singlesSort.first())
+        store.updateSinglesSort { it.copy(descending = false) }
+        dataStore.edit { it[key] = "UNKNOWN" }
+        assertEquals(SinglesSort(SinglesOrder.ADDED, descending = true), store.singlesSort.first())
     }
 
     @Test

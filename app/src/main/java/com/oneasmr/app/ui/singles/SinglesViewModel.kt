@@ -16,6 +16,7 @@ import com.oneasmr.app.data.local.SingleFile
 import com.oneasmr.app.data.local.SingleFileDao
 import com.oneasmr.app.data.local.settings.LibraryViewMode
 import com.oneasmr.app.data.local.settings.SettingsStore
+import com.oneasmr.app.data.local.settings.SinglesOrder
 import com.oneasmr.app.data.repository.EnrichOutcome
 import com.oneasmr.app.data.repository.RootGrantStatus
 import com.oneasmr.app.data.repository.ScanRootKind
@@ -35,7 +36,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** 一行文件 + 派生的展示态(收藏、续播进度)。 */
@@ -50,7 +50,7 @@ data class SinglesUiState(
     val collections: List<CollectionWithCount> = emptyList(),
     val files: List<SingleFileRow> = emptyList(),
     val order: SinglesOrder = SinglesOrder.ADDED,
-    val sortDescending: Boolean = true,
+    val sortDescending: Boolean = order.defaultDescending,
     /** fileId -> 所属收藏夹 id 集(归属对话框勾选态的种子)。 */
     val memberships: Map<Long, Set<Long>> = emptyMap(),
     /** 是否已配置任何单文件库根(空态文案分流:去设置 vs 去扫描)。 */
@@ -79,8 +79,6 @@ class SinglesViewModel @Inject constructor(
     private val thumbStore =
         SingleThumbStore(File(context.filesDir, ScanLibraryWorker.SINGLE_THUMBS_DIR))
 
-    private val sorting = MutableStateFlow(SinglesSort())
-
     val viewMode: StateFlow<LibraryViewMode> = settingsStore.singlesViewMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryViewMode.LIST)
 
@@ -101,7 +99,7 @@ class SinglesViewModel @Inject constructor(
         collectionDao.collectionsWithCountFlow(),
         collectionDao.allItemsFlow(),
         playbackStateDao.getAllForWorkFlow("${KeySpec.SINGLE_SOURCE}:").distinctUntilChanged(),
-        sorting,
+        settingsStore.singlesSort.distinctUntilChanged(),
     ) { files, collections, items, playback, sorting ->
         val favoriteIds = items
             .filter { it.collectionId == Collection.FAVORITES_ID }
@@ -135,11 +133,11 @@ class SinglesViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SinglesUiState())
 
     fun setOrder(newOrder: SinglesOrder) {
-        sorting.update { it.select(newOrder) }
+        viewModelScope.launch { settingsStore.updateSinglesSort { it.select(newOrder) } }
     }
 
     fun setSortDescending(descending: Boolean) {
-        sorting.update { it.copy(descending = descending) }
+        viewModelScope.launch { settingsStore.updateSinglesSort { it.copy(descending = descending) } }
     }
 
     fun toggleFavorite(row: SingleFileRow) {

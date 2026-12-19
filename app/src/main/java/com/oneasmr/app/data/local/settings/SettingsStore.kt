@@ -127,6 +127,14 @@ class SettingsStore @Inject constructor(
     val singlesViewMode: Flow<LibraryViewMode> =
         dataStore.data.map { LibraryViewMode.fromStored(it[KEY_SINGLES_VIEW_MODE], LibraryViewMode.LIST) }
 
+    val singlesSort: Flow<SinglesSort> = dataStore.data.map { it.readSinglesSort() }
+
+    private fun Preferences.readSinglesSort(): SinglesSort {
+        val storedOrder = this[KEY_SINGLES_SORT_ORDER]
+        val order = SinglesOrder.entries.firstOrNull { it.name == storedOrder } ?: return SinglesSort()
+        return SinglesSort(order, this[KEY_SINGLES_SORT_DESCENDING] ?: order.defaultDescending)
+    }
+
     /** Library sort order (Task 13); unknown/missing stored values fall back to [WorkOrder.ID]. */
     val librarySortOrder: Flow<WorkOrder> =
         dataStore.data.map { WorkOrder.fromStored(it[KEY_LIBRARY_SORT_ORDER]) }
@@ -313,6 +321,15 @@ class SettingsStore @Inject constructor(
         dataStore.edit { it[KEY_SINGLES_VIEW_MODE] = mode.name }
     }
 
+    /** 在同一次编辑中读取并更新，连续切换时始终基于上一次选择。 */
+    suspend fun updateSinglesSort(transform: (SinglesSort) -> SinglesSort) {
+        dataStore.edit { prefs ->
+            val sort = transform(prefs.readSinglesSort())
+            prefs[KEY_SINGLES_SORT_ORDER] = sort.order.name
+            prefs[KEY_SINGLES_SORT_DESCENDING] = sort.descending
+        }
+    }
+
     /** Persists the library sort selection (order + direction) in one atomic edit. */
     suspend fun setLibrarySort(order: WorkOrder, descending: Boolean) {
         dataStore.edit {
@@ -359,6 +376,8 @@ class SettingsStore @Inject constructor(
         private val KEY_CACHE_CAP_MB = intPreferencesKey("cache_cap_mb")
         private val KEY_LIBRARY_VIEW_MODE = stringPreferencesKey("library_view_mode")
         private val KEY_SINGLES_VIEW_MODE = stringPreferencesKey("singles_view_mode")
+        private val KEY_SINGLES_SORT_ORDER = stringPreferencesKey("singles_sort_order")
+        private val KEY_SINGLES_SORT_DESCENDING = booleanPreferencesKey("singles_sort_descending")
         private val KEY_LIBRARY_SORT_ORDER = stringPreferencesKey("library_sort_order")
         private val KEY_LIBRARY_SORT_DESCENDING = booleanPreferencesKey("library_sort_descending")
         private val KEY_RECENT_SEARCHES = stringPreferencesKey("recent_searches")
