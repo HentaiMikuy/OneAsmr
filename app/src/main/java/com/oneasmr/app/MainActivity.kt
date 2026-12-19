@@ -130,12 +130,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val themeMode by settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val dynamicColor by settingsStore.dynamicColor.collectAsStateWithLifecycle(initialValue = true)
-            val contentSafety by settingsStore.contentSafety.collectAsStateWithLifecycle(
-                initialValue = ContentSafetySettings.LOADING,
-            )
-            val nsfwChoiceAsked by settingsStore.nsfwChoiceAsked.collectAsStateWithLifecycle(initialValue = false)
+            val contentSafety by settingsStore.contentSafety.collectAsStateWithLifecycle(initialValue = null)
+            val nsfwChoiceAsked by settingsStore.nsfwChoiceAsked.collectAsStateWithLifecycle(initialValue = null)
             // 设置读出前先限制显示，两个开关从同一偏好快照注入。
-            CompositionLocalProvider(LocalContentSafety provides contentSafety) {
+            CompositionLocalProvider(LocalContentSafety provides (contentSafety ?: ContentSafetySettings.LOADING)) {
                 OneAsmrTheme(
                     darkTheme = themeMode.resolveDarkTheme(isSystemInDarkTheme()),
                     dynamicColor = dynamicColor,
@@ -185,9 +183,6 @@ class MainActivity : ComponentActivity() {
                         enableEdgeToEdge()
                         Log.i(TAG, "onCreate: launch animation layer dismissed")
                     }
-                    // 每次冷启动最多处理一次启动后的 NSFW 提醒。Activity 重建时
-                    // playLaunchAnimation 的进程闸门已消费，不会重复弹出；新进程会重新提醒。
-                    var startupNsfwReminderHandled by remember { mutableStateOf(false) }
                     LaunchAnimatedStart(
                         active = showLaunchAnimation,
                         started = launchHandoffReady.value,
@@ -197,21 +192,20 @@ class MainActivity : ComponentActivity() {
                         },
                     ) {
                         OneAsmrNavHost(deepLinkIntent = deepLinkIntent)
+                        val safety = contentSafety ?: return@LaunchAnimatedStart
+                        val choiceAsked = nsfwChoiceAsked ?: return@LaunchAnimatedStart
+                        // 只用冷启动时首次读到的设置决定是否提醒。之后在设置页开启
+                        // NSFW 或解除绝对限制，都不能重新触发本次启动的提醒。
+                        var showStartupNsfwReminder by remember {
+                            mutableStateOf(playLaunchAnimation && choiceAsked && safety.effectiveNsfwEnabled)
+                        }
                         if (!showLaunchAnimation) {
-                            if (!nsfwChoiceAsked && !contentSafety.absoluteRestrictionEnabled) {
-                                NsfwChoiceDialog(
-                                    settingsStore = settingsStore,
-                                    onChoiceMade = { startupNsfwReminderHandled = true },
-                                )
-                            } else if (
-                                playLaunchAnimation &&
-                                nsfwChoiceAsked &&
-                                contentSafety.effectiveNsfwEnabled &&
-                                !startupNsfwReminderHandled
-                            ) {
+                            if (!choiceAsked && !safety.absoluteRestrictionEnabled) {
+                                NsfwChoiceDialog(settingsStore)
+                            } else if (showStartupNsfwReminder && safety.effectiveNsfwEnabled) {
                                 NsfwStartupReminderDialog(
                                     settingsStore = settingsStore,
-                                    onHandled = { startupNsfwReminderHandled = true },
+                                    onHandled = { showStartupNsfwReminder = false },
                                 )
                             }
                         }
@@ -227,10 +221,7 @@ class MainActivity : ComponentActivity() {
      * 与曲名隐藏,适合公共场合)。
      */
     @Composable
-    private fun NsfwChoiceDialog(
-        settingsStore: SettingsStore,
-        onChoiceMade: () -> Unit,
-    ) {
+    private fun NsfwChoiceDialog(settingsStore: SettingsStore) {
         val strings = LocalResources.current
         val scope = rememberCoroutineScope()
         AlertDialog(
@@ -240,7 +231,6 @@ class MainActivity : ComponentActivity() {
             confirmButton = {
                 TextButton(
                     onClick = {
-                        onChoiceMade()
                         scope.launch {
                             settingsStore.setNsfwEnabled(true)
                             settingsStore.setNsfwChoiceAsked()
@@ -251,7 +241,6 @@ class MainActivity : ComponentActivity() {
             dismissButton = {
                 TextButton(
                     onClick = {
-                        onChoiceMade()
                         scope.launch {
                             settingsStore.setNsfwEnabled(false)
                             settingsStore.setNsfwChoiceAsked()
